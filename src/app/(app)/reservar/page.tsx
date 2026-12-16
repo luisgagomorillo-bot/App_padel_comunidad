@@ -110,9 +110,9 @@ function SlotRow({ slot: s, day, isAdmin }: { slot: Slot; day: string; isAdmin: 
           {time}
           <span className="flex items-center gap-2">
             <span className="flex items-center gap-1 text-sm font-bold text-[#c2410c]">
-              <Check className="size-4" /> Tuya
+              <Check className="size-4" /> {s.started ? "Tuya · ya empezada" : "Tuya"}
             </span>
-            <CancelForm id={s.id} day={day} label="Cancelar" confirm="¿Cancelar tu reserva?" />
+            {!s.started && <CancelForm id={s.id} day={day} label="Cancelar" confirm="¿Cancelar tu reserva?" />}
           </span>
         </li>
       );

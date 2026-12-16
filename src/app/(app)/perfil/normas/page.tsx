@@ -13,7 +13,7 @@ export default async function Normas() {
       : []),
     { Icon: Home, title: "1 hora por vivienda y día", text: "Cada vivienda puede reservar como máximo una hora al día." },
     { Icon: CalendarRange, title: "Sin límite de antelación", text: "Puedes reservar cualquier día futuro mientras la hora esté libre." },
-    { Icon: XCircle, title: "Cancelaciones", text: "Cancela si no vas a ir para que otro vecino pueda usar la pista. Se puede cancelar hasta que empiece la hora." },
+    { Icon: XCircle, title: "Cancelaciones", text: "Cancela si no vas a ir para que otro vecino pueda usar la pista. Se puede cancelar hasta que empiece la hora; una vez empezada ya no se puede cancelar." },
     { Icon: Lock, title: "Cuenta personal", text: "No compartas tu contraseña con personas ajenas a tu vivienda." },
   ];
   return (

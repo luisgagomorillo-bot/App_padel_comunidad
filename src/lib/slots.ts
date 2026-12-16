@@ -8,7 +8,7 @@ export type Slot =
   | { hour: number; state: "lunch" }
   | { hour: number; state: "past" }
   | { hour: number; state: "blocked" } // libre, pero la vivienda ya tiene su hora ese día
-  | { hour: number; state: "mine"; id: number }
+  | { hour: number; state: "mine"; id: number; started: boolean }
   | { hour: number; state: "taken"; id: number; who: string };
 
 export async function getDaySlots(day: string, user: User): Promise<{ settings: Settings; slots: Slot[] }> {
@@ -26,7 +26,7 @@ export async function getDaySlots(day: string, user: User): Promise<{ settings: 
   const slots = hours(settings).map((hour): Slot => {
     const b = byHour.get(hour);
     if (isLunch(hour, settings)) return { hour, state: "lunch" };
-    if (b && b.user_id === user.id) return { hour, state: "mine", id: b.id };
+    if (b && b.user_id === user.id) return { hour, state: "mine", id: b.id, started: isPast(day, hour) };
     if (b) return { hour, state: "taken", id: b.id, who: b.display_name };
     if (isPast(day, hour)) return { hour, state: "past" };
     if (hasMine) return { hour, state: "blocked" };
