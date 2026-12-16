@@ -1,16 +1,22 @@
 // Mensajes que se muestran tras una acción (se pasan por la URL como código, nunca como texto libre).
 export const ERRORS: Record<string, string> = {
   credenciales: "Usuario o contraseña incorrectos.",
-  pendiente: "Tu registro está pendiente de aprobación por la administración. Te avisarán cuando esté listo.",
-  ocupadaviv: "Esa vivienda ya tiene cuenta o una solicitud pendiente. Si es la tuya, habla con la administración.",
+  pendiente:
+    "Tu registro está pendiente de aprobación por la administración. Te avisarán cuando esté listo.",
+  ocupadaviv:
+    "Esa vivienda ya tiene cuenta o una solicitud pendiente. Si es la tuya, habla con la administración.",
   email: "El email no es válido.",
-  enlace: "El enlace no es válido o ha caducado. Pide uno nuevo a la administración.",
+  enlace:
+    "El enlace no es válido o ha caducado. Pide uno nuevo a la administración.",
   invalida: "Reserva no válida.",
   horario: "Esa hora está fuera del horario de la pista.",
   comida: "En la franja de la comida no se puede reservar.",
   pasada: "Esa hora ya ha pasado.",
-  antelacion: "Todavía no se puede reservar esa hora: estás fuera de la antelación permitida.",
-  yatienes: "Tu vivienda ya tiene una reserva ese día. Solo se permite 1 hora por día.",
+  precio: "Precio no válido: pon un importe entre 0 y 100 €.",
+  antelacion:
+    "Todavía no se puede reservar esa hora: estás fuera de la antelación permitida.",
+  yatienes:
+    "Tu vivienda ya tiene una reserva ese día. Solo se permite 1 hora por día.",
   ocupada: "Vaya, alguien acaba de reservar esa hora.",
   noexiste: "Esa reserva ya no existe.",
   noestuya: "Solo puedes cancelar tus propias reservas.",
@@ -18,25 +24,29 @@ export const ERRORS: Record<string, string> = {
   actual: "La contraseña actual no es correcta.",
   corta: "La contraseña debe tener al menos 6 caracteres.",
   distintas: "Las contraseñas nuevas no coinciden.",
-  usuario: "Usuario no válido: usa letras, números, punto, guion o guion bajo (sin espacios).",
+  usuario:
+    "Usuario no válido: usa letras, números, punto, guion o guion bajo (sin espacios).",
   existe: "Ya existe un usuario con ese nombre.",
-  nombreusuario: "Elige un nombre de usuario de 3 a 30 caracteres: letras, números, espacios, punto, guion o guion bajo.",
+  nombreusuario:
+    "Elige un nombre de usuario de 3 a 30 caracteres: letras, números, espacios, punto, guion o guion bajo.",
   usuariotomado: "Ese nombre de usuario ya está cogido. Prueba con otro.",
   tuyo: "No puedes borrar tu propia cuenta de administración.",
 };
 
 export const OKS: Record<string, string> = {
-  reservada: "¡Reserva hecha!",
+  reservada: "¡Reserva hecha! Se cobrará en el recibo mensual de la comunidad.",
   cancelada: "Reserva cancelada.",
   "1": "Contraseña cambiada.",
   creado: "Vivienda dada de alta.",
   clave: "Contraseña restablecida.",
   borrado: "Vivienda eliminada (y sus reservas).",
   borradas: "Viviendas marcadas eliminadas.",
-  horario: "Horario guardado.",
+  horario: "Ajustes guardados.",
   aprobado: "Vivienda aprobada. Ya puede entrar y reservar.",
-  rechazado: "Solicitud rechazada. La vivienda vuelve a estar libre para registrarse.",
-  registrado: "¡Solicitud enviada! La administración la revisará y podrás entrar en cuanto la apruebe.",
+  rechazado:
+    "Solicitud rechazada. La vivienda vuelve a estar libre para registrarse.",
+  registrado:
+    "¡Solicitud enviada! La administración la revisará y podrás entrar en cuanto la apruebe.",
   bienvenida: "¡Contraseña creada! Ya puedes reservar.",
 };
 

@@ -1,6 +1,14 @@
-import { CalendarCheck, KeyRound, ScrollText, LogOut, ShieldCheck } from "lucide-react";
+import {
+  Receipt,
+  CalendarCheck,
+  KeyRound,
+  ScrollText,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { nowMadrid } from "@/lib/schedule";
+import { nowMadrid, euros } from "@/lib/schedule";
+import { currentMonth, userMonth } from "@/lib/billing";
 import { getUpcoming } from "@/lib/slots";
 import { logoutAction } from "../../actions";
 import { Screen, SectionTitle, MenuCard, MenuRow } from "../../chrome";
@@ -8,15 +16,25 @@ import { InstallRow } from "../install";
 
 export default async function Perfil() {
   const user = await requireUser();
-  const upcoming = await getUpcoming(user.id, nowMadrid().day);
-  const initials = user.display_name.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 3).toUpperCase();
+  const [upcoming, spent] = await Promise.all([
+    getUpcoming(user.id, nowMadrid().day),
+    userMonth(user.id, currentMonth()),
+  ]);
+  const initials = user.display_name
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .slice(0, 3)
+    .toUpperCase();
 
   return (
     <Screen title="Perfil" sheetClass="bg-surface">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="truncate text-[30px] font-extrabold tracking-tight">{user.display_name}</h2>
-          <p className="text-[17px] text-muted">{user.is_admin ? "Administración" : "Vivienda"} · @{user.username}</p>
+          <h2 className="truncate text-[30px] font-extrabold tracking-tight">
+            {user.display_name}
+          </h2>
+          <p className="text-[17px] text-muted">
+            {user.is_admin ? "Administración" : "Vivienda"} · @{user.username}
+          </p>
         </div>
         <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-brand text-xl font-extrabold text-white">
           {initials}
@@ -29,7 +47,17 @@ export default async function Perfil() {
           href="/perfil/reservas"
           icon={<CalendarCheck className="size-6" strokeWidth={1.6} />}
           title="Mis reservas"
-          subtitle={upcoming.length ? `${upcoming.length} próxima${upcoming.length > 1 ? "s" : ""}` : "No tienes reservas pendientes"}
+          subtitle={
+            upcoming.length
+              ? `${upcoming.length} próxima${upcoming.length > 1 ? "s" : ""}`
+              : "No tienes reservas pendientes"
+          }
+        />
+        <MenuRow
+          href="/perfil/gastos"
+          icon={<Receipt className="size-6" strokeWidth={1.6} />}
+          title="Mis gastos"
+          subtitle={`Este mes: ${spent.rows.length} h · ${euros(spent.cents)}`}
         />
         <MenuRow
           href="/perfil/contrasena"

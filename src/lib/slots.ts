@@ -1,6 +1,14 @@
 import "server-only";
 import { query } from "./db";
-import { getSettings, hours, isLunch, isPast, isTooFar, opensAt, type Settings } from "./schedule";
+import {
+  getSettings,
+  hours,
+  isLunch,
+  isPast,
+  isTooFar,
+  opensAt,
+  type Settings,
+} from "./schedule";
 import type { User } from "./auth";
 
 export type Slot =
@@ -12,7 +20,10 @@ export type Slot =
   | { hour: number; state: "mine"; id: number; started: boolean }
   | { hour: number; state: "taken"; id: number; who: string };
 
-export async function getDaySlots(day: string, user: User): Promise<{ settings: Settings; slots: Slot[] }> {
+export async function getDaySlots(
+  day: string,
+  user: User,
+): Promise<{ settings: Settings; slots: Slot[] }> {
   const [settings, bookings] = await Promise.all([
     getSettings(),
     query<{ id: number; user_id: number; hour: number; display_name: string }>(
@@ -27,11 +38,13 @@ export async function getDaySlots(day: string, user: User): Promise<{ settings: 
   const slots = hours(settings).map((hour): Slot => {
     const b = byHour.get(hour);
     if (isLunch(hour, settings)) return { hour, state: "lunch" };
-    if (b && b.user_id === user.id) return { hour, state: "mine", id: b.id, started: isPast(day, hour) };
+    if (b && b.user_id === user.id)
+      return { hour, state: "mine", id: b.id, started: isPast(day, hour) };
     if (b) return { hour, state: "taken", id: b.id, who: b.display_name };
     if (isPast(day, hour)) return { hour, state: "past" };
     if (hasMine) return { hour, state: "blocked" };
-    if (isTooFar(day, hour, settings)) return { hour, state: "later", opens: opensAt(day, hour, settings) };
+    if (isTooFar(day, hour, settings))
+      return { hour, state: "later", opens: opensAt(day, hour, settings) };
     return { hour, state: "free" };
   });
   return { settings, slots };

@@ -27,7 +27,10 @@ async function connect(): Promise<Db> {
   const dir = process.env.PGLITE_DIR ?? ".data/pglite";
   mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir);
-  return { query: async (text, params = []) => (await pg.query<Row>(text, params)).rows };
+  return {
+    query: async (text, params = []) =>
+      (await pg.query<Row>(text, params)).rows,
+  };
 }
 
 const SCHEMA = `
@@ -65,14 +68,17 @@ alter table users add column if not exists approved boolean not null default tru
 alter table users add column if not exists contact_name text;
 alter table users add column if not exists registered_at timestamptz;
 create unique index if not exists users_username_lower on users (lower(username));
+alter table bookings add column if not exists price_cents integer not null default 200;
 insert into settings (key, value) values
-  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '168')
+  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '168'), ('price_cents', '200')
 on conflict (key) do nothing;
 `;
 
 async function init(): Promise<Db> {
   const db = await connect();
-  for (const stmt of SCHEMA.split(";").map((s) => s.trim()).filter(Boolean)) {
+  for (const stmt of SCHEMA.split(";")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     await db.query(stmt);
   }
   const admins = await db.query("select 1 from users where is_admin limit 1");
@@ -83,7 +89,9 @@ async function init(): Promise<Db> {
       ["admin", "Administración", await bcrypt.hash(password, 10)],
     );
     if (!process.env.ADMIN_PASSWORD) {
-      console.warn("[padel] Creado usuario 'admin' con contraseña 'admin1234'. ¡Cámbiala al entrar!");
+      console.warn(
+        "[padel] Creado usuario 'admin' con contraseña 'admin1234'. ¡Cámbiala al entrar!",
+      );
     }
   }
   return db;
@@ -99,12 +107,20 @@ export function db(): Promise<Db> {
   return g.__padelDb;
 }
 
-export async function query<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
+export async function query<T = Row>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   return (await (await db()).query(text, params)) as T[];
 }
 
 export function isUniqueViolation(e: unknown, constraint?: string): boolean {
-  const err = e as { code?: string; constraint?: string; constraint_name?: string; message?: string };
+  const err = e as {
+    code?: string;
+    constraint?: string;
+    constraint_name?: string;
+    message?: string;
+  };
   if (err?.code !== "23505") return false;
   if (!constraint) return true;
   const name = err.constraint ?? err.constraint_name ?? err.message ?? "";

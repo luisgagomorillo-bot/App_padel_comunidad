@@ -64,7 +64,7 @@ export async function bookAction(f: FormData) {
   if (isTooFar(day, hour, s)) back("/reservar", { d: day, e: "antelacion" });
 
   try {
-    await query("insert into bookings (user_id, day, hour) values ($1, $2, $3)", [user.id, day, hour]);
+    await query("insert into bookings (user_id, day, hour, price_cents) values ($1, $2, $3, $4)", [user.id, day, hour, s.price_cents]);
   } catch (e) {
     if (isUniqueViolation(e, "one_per_day")) back("/reservar", { d: day, e: "yatienes" });
     if (isUniqueViolation(e)) back("/reservar", { d: day, e: "ocupada" });
@@ -148,7 +148,10 @@ export async function saveSettingsAction(f: FormData) {
   if (!okRange || v.open_hour >= v.close_hour || v.lunch_start > v.lunch_end) back("/admin", { e: "horario" });
   const ahead = Number(str(f, "max_ahead"));
   if (!(AHEAD_OPTIONS as readonly number[]).includes(ahead)) back("/admin", { e: "horario" });
-  for (const [k, val] of Object.entries({ ...v, max_ahead: ahead })) {
+  // Precio en euros ("2", "2,5", "2.50") → céntimos. Solo afecta a las reservas nuevas.
+  const price = Math.round(Number(str(f, "price").replace(",", ".")) * 100);
+  if (!Number.isInteger(price) || price < 0 || price > 100_00) back("/admin", { e: "precio" });
+  for (const [k, val] of Object.entries({ ...v, max_ahead: ahead, price_cents: price })) {
     await query(
       "insert into settings (key, value) values ($2, $1) on conflict (key) do update set value = excluded.value",
       [String(val), k],

@@ -1,9 +1,20 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Download, Share, SquarePlus, EllipsisVertical, X, ChevronRight, Smartphone } from "lucide-react";
+import {
+  Download,
+  Share,
+  SquarePlus,
+  EllipsisVertical,
+  X,
+  ChevronRight,
+  Smartphone,
+} from "lucide-react";
 
-type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+type PromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+};
 
 // El evento de instalación de Android/Chrome puede llegar antes de que se monte el botón: lo guardamos globalmente.
 let deferred: PromptEvent | null = null;
@@ -25,20 +36,36 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-type Env = { standalone: boolean; ios: boolean; canPrompt: boolean; dismissed: boolean };
+type Env = {
+  standalone: boolean;
+  ios: boolean;
+  canPrompt: boolean;
+  dismissed: boolean;
+};
 let cached: Env | null = null;
 function snapshot(): Env {
   const standalone =
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     localStorage.getItem("padel-installed") === "1";
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ios =
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const dismissed = localStorage.getItem("padel-install-dismissed") === "1";
   const next = { standalone, ios, canPrompt: deferred !== null, dismissed };
-  if (!cached || (Object.keys(next) as (keyof Env)[]).some((k) => cached![k] !== next[k])) cached = next;
+  if (
+    !cached ||
+    (Object.keys(next) as (keyof Env)[]).some((k) => cached![k] !== next[k])
+  )
+    cached = next;
   return cached;
 }
-const serverSnapshot: Env = { standalone: true, ios: false, canPrompt: false, dismissed: true }; // en servidor no se muestra nada
+const serverSnapshot: Env = {
+  standalone: true,
+  ios: false,
+  canPrompt: false,
+  dismissed: true,
+}; // en servidor no se muestra nada
 
 function useInstall() {
   const env = useSyncExternalStore(subscribe, snapshot, () => serverSnapshot);
@@ -68,7 +95,9 @@ export function InstallCard() {
         </span>
         <button onClick={install} className="min-w-0 flex-1 text-left">
           <span className="block font-bold">Instala la app en tu móvil</span>
-          <span className="block text-sm text-white/70">Ábrela desde la pantalla de inicio, sin navegador</span>
+          <span className="block text-sm text-white/70">
+            Ábrela desde la pantalla de inicio, sin navegador
+          </span>
         </button>
         <button
           aria-label="No mostrar más"
@@ -93,11 +122,16 @@ export function InstallRow() {
   return (
     <>
       <li>
-        <button onClick={install} className="flex w-full items-center gap-4 px-5 py-4 text-left transition active:bg-stone-50">
+        <button
+          onClick={install}
+          className="flex w-full items-center gap-4 px-5 py-4 text-left transition active:bg-stone-50"
+        >
           <Download className="size-6" strokeWidth={1.6} />
           <span className="min-w-0 flex-1">
             <span className="block text-[17px]">Instalar app</span>
-            <span className="block truncate text-sm text-muted">Añádela a la pantalla de inicio</span>
+            <span className="block truncate text-sm text-muted">
+              Añádela a la pantalla de inicio
+            </span>
           </span>
           <ChevronRight className="size-5" />
         </button>
@@ -110,17 +144,67 @@ export function InstallRow() {
 function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
   const steps = ios
     ? [
-        { Icon: Share, text: <>Pulsa el botón <b>Compartir</b> de Safari (el cuadrado con la flecha hacia arriba, abajo o arriba de la pantalla).</> },
-        { Icon: SquarePlus, text: <>Desliza hacia abajo y elige <b>Añadir a pantalla de inicio</b>.</> },
-        { Icon: Download, text: <>Pulsa <b>Añadir</b>. Ya tendrás el icono de Pádel Mahonia con el resto de tus apps.</> },
+        {
+          Icon: Share,
+          text: (
+            <>
+              Pulsa el botón <b>Compartir</b> de Safari (el cuadrado con la
+              flecha hacia arriba, abajo o arriba de la pantalla).
+            </>
+          ),
+        },
+        {
+          Icon: SquarePlus,
+          text: (
+            <>
+              Desliza hacia abajo y elige <b>Añadir a pantalla de inicio</b>.
+            </>
+          ),
+        },
+        {
+          Icon: Download,
+          text: (
+            <>
+              Pulsa <b>Añadir</b>. Ya tendrás el icono de Pádel Mahonia con el
+              resto de tus apps.
+            </>
+          ),
+        },
       ]
     : [
-        { Icon: EllipsisVertical, text: <>Abre el menú del navegador (los <b>tres puntos ⋮</b>, arriba a la derecha).</> },
-        { Icon: SquarePlus, text: <>Pulsa <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</> },
-        { Icon: Download, text: <>Confirma con <b>Instalar</b>. Ya tendrás el icono de Pádel Mahonia con el resto de tus apps.</> },
+        {
+          Icon: EllipsisVertical,
+          text: (
+            <>
+              Abre el menú del navegador (los <b>tres puntos ⋮</b>, arriba a la
+              derecha).
+            </>
+          ),
+        },
+        {
+          Icon: SquarePlus,
+          text: (
+            <>
+              Pulsa <b>Instalar aplicación</b> o{" "}
+              <b>Añadir a pantalla de inicio</b>.
+            </>
+          ),
+        },
+        {
+          Icon: Download,
+          text: (
+            <>
+              Confirma con <b>Instalar</b>. Ya tendrás el icono de Pádel Mahonia
+              con el resto de tus apps.
+            </>
+          ),
+        },
       ];
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -132,7 +216,11 @@ function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
           <h2 className="text-[22px] font-extrabold tracking-tight">
             Instalar en {ios ? "iPhone" : "tu móvil"}
           </h2>
-          <button onClick={onClose} aria-label="Cerrar" className="rounded-full bg-surface p-1.5">
+          <button
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="rounded-full bg-surface p-1.5"
+          >
             <X className="size-5" />
           </button>
         </div>
@@ -151,10 +239,14 @@ function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
         </ol>
         {ios && (
           <p className="mt-5 rounded-xl bg-surface p-3 text-sm text-muted">
-            Si no ves la opción, abre este enlace en <b>Safari</b>: desde otras apps (WhatsApp, Instagram…) no siempre aparece.
+            Si no ves la opción, abre este enlace en <b>Safari</b>: desde otras
+            apps (WhatsApp, Instagram…) no siempre aparece.
           </p>
         )}
-        <button onClick={onClose} className="mt-6 w-full rounded-full bg-brand py-3.5 font-bold text-white">
+        <button
+          onClick={onClose}
+          className="mt-6 w-full rounded-full bg-brand py-3.5 font-bold text-white"
+        >
           Entendido
         </button>
       </div>

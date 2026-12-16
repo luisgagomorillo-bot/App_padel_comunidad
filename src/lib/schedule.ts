@@ -4,7 +4,15 @@ import { query } from "./db";
 export const TZ = "Europe/Madrid";
 
 /** max_ahead: horas máximas de antelación para reservar (0 = sin límite). */
-export type Settings = { open_hour: number; close_hour: number; lunch_start: number; lunch_end: number; max_ahead: number };
+export type Settings = {
+  open_hour: number;
+  close_hour: number;
+  lunch_start: number;
+  lunch_end: number;
+  max_ahead: number;
+  /** Precio de una hora de pista, en céntimos. */
+  price_cents: number;
+};
 
 export const AHEAD_OPTIONS = [24, 48, 72, 96, 168] as const;
 export function aheadLabel(h: number) {
@@ -14,7 +22,9 @@ export function aheadLabel(h: number) {
 }
 
 export async function getSettings(): Promise<Settings> {
-  const rows = await query<{ key: string; value: string }>("select key, value from settings");
+  const rows = await query<{ key: string; value: string }>(
+    "select key, value from settings",
+  );
   const m = Object.fromEntries(rows.map((r) => [r.key, Number(r.value)]));
   return {
     open_hour: m.open_hour ?? 9,
@@ -22,6 +32,7 @@ export async function getSettings(): Promise<Settings> {
     lunch_start: m.lunch_start ?? 14,
     lunch_end: m.lunch_end ?? 16,
     max_ahead: m.max_ahead ?? 168,
+    price_cents: m.price_cents ?? 200,
   };
 }
 
@@ -39,7 +50,10 @@ export function nowMadrid(): { day: string; hour: number } {
       .formatToParts(new Date())
       .map((p) => [p.type, p.value]),
   );
-  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return {
+    day: `${parts.year}-${parts.month}-${parts.day}`,
+    hour: Number(parts.hour),
+  };
 }
 
 export function isValidDay(day: string | undefined | null): day is string {
@@ -54,8 +68,17 @@ export function addDays(day: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function formatDay(day: string, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) {
-  return new Intl.DateTimeFormat("es-ES", { ...opts, timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+export function formatDay(
+  day: string,
+  opts: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  },
+) {
+  return new Intl.DateTimeFormat("es-ES", { ...opts, timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`),
+  );
 }
 
 export const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
@@ -79,7 +102,10 @@ export function hours(s: Settings): number[] {
 /** Horas desde la hora en curso hasta el inicio de la franja. */
 export function hoursAhead(day: string, hour: number) {
   const now = nowMadrid();
-  const days = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${now.day}T12:00:00Z`)) / 86_400_000);
+  const days = Math.round(
+    (Date.parse(`${day}T12:00:00Z`) - Date.parse(`${now.day}T12:00:00Z`)) /
+      86_400_000,
+  );
   return days * 24 + hour - now.hour;
 }
 
@@ -100,4 +126,15 @@ export function opensAt(day: string, hour: number, s: Settings) {
   const t = hour - s.max_ahead;
   const off = Math.floor(t / 24);
   return { day: addDays(day, off), hour: t - off * 24 };
+}
+
+/** 200 → "2 €", 250 → "2,50 €" */
+export function euros(cents: number) {
+  const whole = cents % 100 === 0;
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(cents / 100);
 }

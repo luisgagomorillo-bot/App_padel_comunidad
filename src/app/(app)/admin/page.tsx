@@ -1,10 +1,25 @@
 import Link from "next/link";
-import { UserCheck } from "lucide-react";
+import { UserCheck, Receipt, ChevronRight } from "lucide-react";
+import { currentMonth, monthLabel, monthSummary } from "@/lib/billing";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { getSettings, nowMadrid, formatDay, hh, isPast, AHEAD_OPTIONS, aheadLabel } from "@/lib/schedule";
+import {
+  getSettings,
+  nowMadrid,
+  formatDay,
+  hh,
+  isPast,
+  AHEAD_OPTIONS,
+  aheadLabel,
+  euros,
+} from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
-import { resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
+import {
+  resetPasswordAction,
+  deleteUserAction,
+  saveSettingsAction,
+  cancelAction,
+} from "../../actions";
 import { approveAction, rejectAction, bulkDeleteAction } from "./actions";
 import { BulkBar, RowCheck } from "./bulk";
 import { ImportForm, InviteButton, PendingLinks } from "./links";
@@ -32,14 +47,16 @@ const STATUS = {
   pending: { label: "Pendiente", cls: "bg-accent-soft text-[#c2410c]" },
   free: { label: "Sin registrar", cls: "bg-surface text-muted" },
 };
-const statusOf = (u: Row) => (!u.activated ? STATUS.free : !u.approved ? STATUS.pending : STATUS.active);
+const statusOf = (u: Row) =>
+  !u.activated ? STATUS.free : !u.approved ? STATUS.pending : STATUS.active;
 
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
   const { e, ok } = (await searchParams) as { e?: string; ok?: string };
   const today = nowMadrid().day;
 
-  const [settings, users, upcoming] = await Promise.all([
+  const month = currentMonth();
+  const [settings, users, upcoming, bill] = await Promise.all([
     getSettings(),
     query<Row>(
       `select id, username, display_name, is_admin, activated, approved, email, contact_name, registered_at::text
@@ -51,6 +68,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         where b.day >= $1 order by b.day, b.hour limit 100`,
       [today],
     ),
+    monthSummary(month),
   ]);
   const future = upcoming.filter((b) => !isPast(b.day, b.hour));
   const requests = users.filter((u) => u.activated && !u.approved);
@@ -65,7 +83,8 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         {requests.length > 0 && (
           <section className={`${card} ring-2 ring-accent`}>
             <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold">
-              <UserCheck className="size-5 text-accent" /> Solicitudes de registro ({requests.length})
+              <UserCheck className="size-5 text-accent" /> Solicitudes de
+              registro ({requests.length})
             </h2>
             <ul className="space-y-3">
               {requests.map((u) => (
@@ -78,7 +97,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                   <div className="mt-2 flex gap-2">
                     <form action={approveAction}>
                       <input type="hidden" name="id" value={u.id} />
-                      <SubmitButton className="rounded-full px-4 py-1.5">Aprobar</SubmitButton>
+                      <SubmitButton className="rounded-full px-4 py-1.5">
+                        Aprobar
+                      </SubmitButton>
                     </form>
                     <form action={rejectAction}>
                       <input type="hidden" name="id" value={u.id} />
@@ -100,16 +121,20 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <section className={card}>
           <h2 className="mb-1 text-lg font-extrabold">Añadir viviendas</h2>
           <p className="mb-3 text-sm text-muted">
-            Solo las viviendas que añadas aquí pueden registrarse. Cada una puede tener una única cuenta.
+            Solo las viviendas que añadas aquí pueden registrarse. Cada una
+            puede tener una única cuenta.
           </p>
           <ImportForm />
         </section>
 
         <section className={card}>
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-lg font-extrabold">Viviendas ({homes.length})</h2>
+            <h2 className="text-lg font-extrabold">
+              Viviendas ({homes.length})
+            </h2>
             <span className="text-xs text-muted">
-              {homes.filter((u) => u.activated && u.approved).length} activa(s) · {unregistered} sin registrar
+              {homes.filter((u) => u.activated && u.approved).length} activa(s)
+              · {unregistered} sin registrar
             </span>
           </div>
           <PendingLinks count={unregistered} />
@@ -122,13 +147,21 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
               return (
                 <li key={u.id} className="space-y-2 py-3">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {!u.is_admin && <RowCheck id={u.id} label={u.display_name} />}
+                    {!u.is_admin && (
+                      <RowCheck id={u.id} label={u.display_name} />
+                    )}
                     <span className="font-bold">{u.display_name}</span>
                     <span className="text-sm text-muted">@{u.username}</span>
                     {u.is_admin ? (
-                      <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">admin</span>
+                      <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">
+                        admin
+                      </span>
                     ) : (
-                      <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${st.cls}`}
+                      >
+                        {st.label}
+                      </span>
                     )}
                     {(u.contact_name || u.email) && (
                       <span className="w-full truncate text-xs text-muted">
@@ -140,7 +173,13 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                     {!u.is_admin && <InviteButton id={u.id} />}
                     <form action={resetPasswordAction} className="flex gap-1">
                       <input type="hidden" name="id" value={u.id} />
-                      <input name="password" required minLength={6} placeholder="Nueva contraseña" className={`${input} w-40`} />
+                      <input
+                        name="password"
+                        required
+                        minLength={6}
+                        placeholder="Nueva contraseña"
+                        className={`${input} w-40`}
+                      />
                       <SubmitButton variant="ghost" className="px-3 py-1.5">
                         Poner
                       </SubmitButton>
@@ -148,7 +187,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                     {u.id !== admin.id && (
                       <form action={deleteUserAction}>
                         <input type="hidden" name="id" value={u.id} />
-                        <SubmitButton variant="danger" className="px-3 py-1.5" confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}>
+                        <SubmitButton
+                          variant="danger"
+                          className="px-3 py-1.5"
+                          confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}
+                        >
                           Borrar
                         </SubmitButton>
                       </form>
@@ -160,6 +203,23 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           </ul>
         </section>
 
+        <Link
+          href="/admin/cobros"
+          className={`${card} flex items-center gap-4`}
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+            <Receipt className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold">Cobros del mes</span>
+            <span className="block text-sm text-muted">
+              {monthLabel(month)} · {bill.total.hours} h ·{" "}
+              <strong className="text-ink">{euros(bill.total.cents)}</strong>
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-ink" />
+        </Link>
+
         <section className={card}>
           <h2 className="mb-3 text-lg font-extrabold">Próximas reservas</h2>
           {future.length === 0 ? (
@@ -167,17 +227,32 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           ) : (
             <ul className="divide-y divide-stone-100">
               {future.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/reservar?d=${b.day}`} className="text-sm hover:underline">
+                <li
+                  key={b.id}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <Link
+                    href={`/reservar?d=${b.day}`}
+                    className="text-sm hover:underline"
+                  >
                     <span className="inline-block first-letter:uppercase">
-                      {formatDay(b.day, { weekday: "short", day: "numeric", month: "short" })}
+                      {formatDay(b.day, {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                      })}
                     </span>{" "}
-                    · {hh(b.hour)}–{hh(b.hour + 1)} · <strong>{b.display_name}</strong>
+                    · {hh(b.hour)}–{hh(b.hour + 1)} ·{" "}
+                    <strong>{b.display_name}</strong>
                   </Link>
                   <form action={cancelAction}>
                     <input type="hidden" name="id" value={b.id} />
                     <input type="hidden" name="from" value="admin" />
-                    <SubmitButton variant="danger" className="px-3 py-1.5" confirm={`¿Anular la reserva de ${b.display_name}?`}>
+                    <SubmitButton
+                      variant="danger"
+                      className="px-3 py-1.5"
+                      confirm={`¿Anular la reserva de ${b.display_name}?`}
+                    >
                       Anular
                     </SubmitButton>
                   </form>
@@ -200,7 +275,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             ).map(([k, label]) => (
               <label key={k} className="block text-sm">
                 <span className="font-medium">{label}</span>
-                <select name={k} defaultValue={settings[k]} className={`${input} mt-1`}>
+                <select
+                  name={k}
+                  defaultValue={settings[k]}
+                  className={`${input} mt-1`}
+                >
                   {Array.from({ length: 25 }, (_, h) => (
                     <option key={h} value={h}>
                       {hh(h)}
@@ -210,8 +289,14 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
               </label>
             ))}
             <label className="col-span-2 block text-sm">
-              <span className="font-medium">Antelación máxima para reservar</span>
-              <select name="max_ahead" defaultValue={settings.max_ahead} className={`${input} mt-1`}>
+              <span className="font-medium">
+                Antelación máxima para reservar
+              </span>
+              <select
+                name="max_ahead"
+                defaultValue={settings.max_ahead}
+                className={`${input} mt-1`}
+              >
                 {AHEAD_OPTIONS.map((h) => (
                   <option key={h} value={h}>
                     {aheadLabel(h)}
@@ -219,9 +304,29 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 ))}
               </select>
             </label>
-            <SubmitButton className="col-span-2 rounded-full">Guardar</SubmitButton>
+            <label className="col-span-2 block text-sm">
+              <span className="font-medium">Precio por hora (€)</span>
+              <input
+                name="price"
+                inputMode="decimal"
+                required
+                defaultValue={(settings.price_cents / 100).toLocaleString(
+                  "es-ES",
+                )}
+                className={`${input} mt-1`}
+              />
+              <span className="mt-1 block text-xs text-muted">
+                Un cambio de precio solo afecta a las reservas nuevas.
+              </span>
+            </label>
+            <SubmitButton className="col-span-2 rounded-full">
+              Guardar
+            </SubmitButton>
           </form>
-          <p className="mt-2 text-xs text-muted">Para quitar la franja de comida, pon la misma hora en «desde» y «hasta».</p>
+          <p className="mt-2 text-xs text-muted">
+            Para quitar la franja de comida, pon la misma hora en «desde» y
+            «hasta».
+          </p>
         </section>
       </div>
     </Screen>

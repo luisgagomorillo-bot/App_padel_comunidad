@@ -16,14 +16,23 @@ const USERNAME = /^[\p{L}\p{N}._-]{1,30}$/u;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Una línea por vivienda: usuario; nombre visible; email  (separado por ; , o tabulador, p. ej. pegado desde Excel). */
-export async function importUsersAction(_prev: ImportState, f: FormData): Promise<ImportState> {
+export async function importUsersAction(
+  _prev: ImportState,
+  f: FormData,
+): Promise<ImportState> {
   await requireAdmin();
   const lines = String(f.get("data") ?? "")
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines.length === 0) return { created: [], skipped: [], error: "Pega al menos una vivienda." };
-  if (lines.length > 500) return { created: [], skipped: [], error: "Máximo 500 viviendas de una vez." };
+  if (lines.length === 0)
+    return { created: [], skipped: [], error: "Pega al menos una vivienda." };
+  if (lines.length > 500)
+    return {
+      created: [],
+      skipped: [],
+      error: "Máximo 500 viviendas de una vez.",
+    };
 
   const created: Invite[] = [];
   const skipped: { line: string; reason: string }[] = [];
@@ -64,7 +73,10 @@ export async function importUsersAction(_prev: ImportState, f: FormData): Promis
 
 export type LinkState = { invite?: Invite; error?: string } | null;
 
-export async function inviteLinkAction(_prev: LinkState, f: FormData): Promise<LinkState> {
+export async function inviteLinkAction(
+  _prev: LinkState,
+  f: FormData,
+): Promise<LinkState> {
   await requireAdmin();
   const invite = await createInvite(Number(f.get("id")));
   return invite ? { invite } : { error: "No se pudo generar el enlace." };
@@ -75,7 +87,9 @@ export type BulkLinksState = { invites: Invite[] } | null;
 /** Genera enlaces nuevos para todas las viviendas que aún no han creado su contraseña. */
 export async function pendingLinksAction(): Promise<BulkLinksState> {
   await requireAdmin();
-  const rows = await query<{ id: number }>("select id from users where not activated and not is_admin order by username");
+  const rows = await query<{ id: number }>(
+    "select id from users where not activated and not is_admin order by username",
+  );
   const invites: Invite[] = [];
   for (const r of rows) {
     const i = await createInvite(r.id);
@@ -90,7 +104,10 @@ function done(params: Record<string, string>): never {
 
 export async function approveAction(f: FormData) {
   await requireAdmin();
-  await query("update users set approved = true where id = $1 and not is_admin", [Number(f.get("id"))]);
+  await query(
+    "update users set approved = true where id = $1 and not is_admin",
+    [Number(f.get("id"))],
+  );
   done({ ok: "aprobado" });
 }
 
@@ -111,9 +128,15 @@ export async function rejectAction(f: FormData) {
 /** Borra de golpe las viviendas marcadas (nunca la cuenta de administración). */
 export async function bulkDeleteAction(f: FormData) {
   await requireAdmin();
-  const ids = f.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const ids = f
+    .getAll("ids")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
   if (ids.length > 0) {
-    await query("delete from users where id = any($1::int[]) and not is_admin", [ids]);
+    await query(
+      "delete from users where id = any($1::int[]) and not is_admin",
+      [ids],
+    );
   }
   done({ ok: "borradas" });
 }

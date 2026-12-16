@@ -11,7 +11,9 @@ const set = (n: number) => {
   checked = n;
   subs.forEach((s) => s());
 };
-const count = () => document.querySelectorAll<HTMLInputElement>(`input[form="${FORM}"]:checked`).length;
+const count = () =>
+  document.querySelectorAll<HTMLInputElement>(`input[form="${FORM}"]:checked`)
+    .length;
 
 export function RowCheck({ id, label }: { id: number; label: string }) {
   return (
@@ -27,7 +29,11 @@ export function RowCheck({ id, label }: { id: number; label: string }) {
   );
 }
 
-export function BulkBar({ action }: { action: (f: FormData) => Promise<void> }) {
+export function BulkBar({
+  action,
+}: {
+  action: (f: FormData) => Promise<void>;
+}) {
   const n = useSyncExternalStore(
     (cb) => {
       subs.add(cb);
@@ -42,14 +48,21 @@ export function BulkBar({ action }: { action: (f: FormData) => Promise<void> }) 
       id={FORM}
       action={action}
       onSubmit={(e) => {
-        if (!window.confirm(`¿Borrar ${n} vivienda(s) y todas sus reservas? No se puede deshacer.`)) e.preventDefault();
+        if (
+          !window.confirm(
+            `¿Borrar ${n} vivienda(s) y todas sus reservas? No se puede deshacer.`,
+          )
+        )
+          e.preventDefault();
       }}
       className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2"
     >
       <button
         type="button"
         onClick={() => {
-          document.querySelectorAll<HTMLInputElement>(`input[form="${FORM}"]`).forEach((c) => (c.checked = !all));
+          document
+            .querySelectorAll<HTMLInputElement>(`input[form="${FORM}"]`)
+            .forEach((c) => (c.checked = !all));
           setAll(!all);
           set(count());
         }}

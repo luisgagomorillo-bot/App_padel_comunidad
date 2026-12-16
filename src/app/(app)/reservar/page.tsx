@@ -16,6 +16,7 @@ import {
   getSettings,
   lastBookableDay,
   aheadLabel,
+  euros,
 } from "@/lib/schedule";
 import { getDaySlots, type Slot } from "@/lib/slots";
 import { Flash } from "@/lib/messages";
@@ -112,14 +113,20 @@ export default async function Reservar({
 
       <ul className="space-y-2.5">
         {slots.map((s) => (
-          <SlotRow key={s.hour} slot={s} day={day} isAdmin={user.is_admin} />
+          <SlotRow
+            key={s.hour}
+            slot={s}
+            day={day}
+            isAdmin={user.is_admin}
+            price={euros(settings.price_cents)}
+          />
         ))}
       </ul>
 
       <p className="mt-6 text-center text-xs text-muted">
         Horario {hh(settings.open_hour)}–{hh(settings.close_hour)} · Comida{" "}
-        {hh(settings.lunch_start)}–{hh(settings.lunch_end)} · Máximo 1 hora por
-        vivienda y día
+        {hh(settings.lunch_start)}–{hh(settings.lunch_end)} · {euros(settings.price_cents)}/hora (recibo de la comunidad) · Máximo 1
+        hora por vivienda y día
         {settings.max_ahead > 0 &&
           ` · Hasta ${aheadLabel(settings.max_ahead)} de antelación`}
       </p>
@@ -131,10 +138,12 @@ function SlotRow({
   slot: s,
   day,
   isAdmin,
+  price,
 }: {
   slot: Slot;
   day: string;
   isAdmin: boolean;
+  price: string;
 }) {
   const time = (
     <span className="w-[118px] shrink-0 whitespace-nowrap text-[17px] font-bold tabular-nums">
@@ -156,7 +165,9 @@ function SlotRow({
           <form action={bookAction}>
             <input type="hidden" name="day" value={day} />
             <input type="hidden" name="hour" value={s.hour} />
-            <SubmitButton className="rounded-full px-5">Reservar</SubmitButton>
+            <SubmitButton className="rounded-full px-5">
+              Reservar · {price}
+            </SubmitButton>
           </form>
         </li>
       );

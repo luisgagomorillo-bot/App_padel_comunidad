@@ -6,12 +6,20 @@ import { hash } from "./auth";
 
 export const INVITE_DAYS = 14;
 
-export type Invite = { id: number; username: string; display_name: string; email: string | null; link: string };
+export type Invite = {
+  id: number;
+  username: string;
+  display_name: string;
+  email: string | null;
+  link: string;
+};
 
 async function baseUrl() {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
 
@@ -19,7 +27,12 @@ async function baseUrl() {
 export async function createInvite(userId: number): Promise<Invite | null> {
   const token = randomBytes(24).toString("base64url");
   const expires = new Date(Date.now() + INVITE_DAYS * 86400_000).toISOString();
-  const [u] = await query<{ id: number; username: string; display_name: string; email: string | null }>(
+  const [u] = await query<{
+    id: number;
+    username: string;
+    display_name: string;
+    email: string | null;
+  }>(
     `update users set invite_hash = $1, invite_expires = $2 where id = $3 and not is_admin
      returning id, username, display_name, email`,
     [hash(token), expires, userId],
@@ -29,7 +42,11 @@ export async function createInvite(userId: number): Promise<Invite | null> {
 }
 
 export async function findInvite(token: string) {
-  const [u] = await query<{ id: number; username: string; display_name: string }>(
+  const [u] = await query<{
+    id: number;
+    username: string;
+    display_name: string;
+  }>(
     "select id, username, display_name from users where invite_hash = $1 and invite_expires > now()",
     [hash(token)],
   );
