@@ -36,10 +36,6 @@ export default async function Registro({ searchParams }: PageProps<"/registro">)
             <form action={registerAction} className="space-y-4">
               <ViviendaPicker viviendas={free} inputClass={input} />
               <label className="block">
-                <span className="text-sm font-semibold">Tu nombre</span>
-                <input name="contact_name" required maxLength={80} autoComplete="name" placeholder="Nombre y apellido" className={input} />
-              </label>
-              <label className="block">
                 <span className="text-sm font-semibold">
                   Email <span className="font-normal text-muted">(opcional)</span>
                 </span>

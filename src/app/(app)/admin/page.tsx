@@ -72,7 +72,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 <li key={u.id} className="rounded-xl bg-surface p-3">
                   <p className="font-bold">{u.display_name}</p>
                   <p className="text-sm text-muted">
-                    {u.contact_name ?? "Sin nombre"}
+                    {u.contact_name ?? `@${u.username}`}
                     {u.email && ` · ${u.email}`}
                   </p>
                   <div className="mt-2 flex gap-2">
