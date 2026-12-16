@@ -1,0 +1,147 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { query, isUniqueViolation } from "@/lib/db";
+import {
+  login as doLogin,
+  logout as doLogout,
+  requireUser,
+  requireAdmin,
+  hashPassword,
+  checkPassword,
+} from "@/lib/auth";
+import { getSettings, isValidDay, isPast, isLunch } from "@/lib/schedule";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+function back(path: string, params: Record<string, string>): never {
+  const qs = new URLSearchParams(params).toString();
+  redirect(qs ? `${path}?${qs}` : path);
+}
+
+/* ---------- Sesión ---------- */
+
+export async function loginAction(f: FormData) {
+  const ok = await doLogin(str(f, "username"), String(f.get("password") ?? ""));
+  if (!ok) {
+    await new Promise((r) => setTimeout(r, 700)); // frena intentos de fuerza bruta
+    back("/login", { e: "credenciales" });
+  }
+  redirect("/");
+}
+
+export async function logoutAction() {
+  await doLogout();
+  redirect("/login");
+}
+
+export async function changePasswordAction(f: FormData) {
+  const user = await requireUser();
+  const current = String(f.get("current") ?? "");
+  const next = String(f.get("next") ?? "");
+  const [row] = await query<{ password_hash: string }>("select password_hash from users where id = $1", [user.id]);
+  if (!row || !(await checkPassword(current, row.password_hash))) back("/cuenta", { e: "actual" });
+  if (next.length < 6) back("/cuenta", { e: "corta" });
+  if (next !== String(f.get("confirm") ?? "")) back("/cuenta", { e: "distintas" });
+  await query("update users set password_hash = $1 where id = $2", [await hashPassword(next), user.id]);
+  back("/cuenta", { ok: "1" });
+}
+
+/* ---------- Reservas ---------- */
+
+export async function bookAction(f: FormData) {
+  const user = await requireUser();
+  const day = str(f, "day");
+  const hour = Number(str(f, "hour"));
+  if (!isValidDay(day) || !Number.isInteger(hour)) back("/", { e: "invalida" });
+
+  const s = await getSettings();
+  if (hour < s.open_hour || hour >= s.close_hour) back("/", { d: day, e: "horario" });
+  if (isLunch(hour, s)) back("/", { d: day, e: "comida" });
+  if (isPast(day, hour)) back("/", { d: day, e: "pasada" });
+
+  try {
+    await query("insert into bookings (user_id, day, hour) values ($1, $2, $3)", [user.id, day, hour]);
+  } catch (e) {
+    if (isUniqueViolation(e, "one_per_day")) back("/", { d: day, e: "yatienes" });
+    if (isUniqueViolation(e)) back("/", { d: day, e: "ocupada" });
+    throw e;
+  }
+  revalidatePath("/");
+  back("/", { d: day, ok: "reservada" });
+}
+
+export async function cancelAction(f: FormData) {
+  const user = await requireUser();
+  const id = Number(str(f, "id"));
+  const day = str(f, "day");
+  const [b] = await query<{ user_id: number; day: string; hour: number }>(
+    "select user_id, day::text as day, hour from bookings where id = $1",
+    [id],
+  );
+  if (!b) back("/", { d: day, e: "noexiste" });
+  if (b.user_id !== user.id && !user.is_admin) back("/", { d: day, e: "noestuya" });
+  if (isPast(b.day, b.hour) && !user.is_admin) back("/", { d: day, e: "yaempezada" });
+  await query("delete from bookings where id = $1", [id]);
+  revalidatePath("/");
+  const to = str(f, "from") === "admin" ? "/admin" : "/";
+  back(to, { d: b.day, ok: "cancelada" });
+}
+
+/* ---------- Administración ---------- */
+
+export async function createUserAction(f: FormData) {
+  await requireAdmin();
+  const username = str(f, "username");
+  const display = str(f, "display_name") || username;
+  const password = String(f.get("password") ?? "");
+  if (!/^[\p{L}\p{N}._-]{1,30}$/u.test(username)) back("/admin", { e: "usuario" });
+  if (password.length < 6) back("/admin", { e: "corta" });
+  try {
+    await query("insert into users (username, display_name, password_hash) values ($1, $2, $3)", [
+      username,
+      display,
+      await hashPassword(password),
+    ]);
+  } catch (e) {
+    if (isUniqueViolation(e)) back("/admin", { e: "existe" });
+    throw e;
+  }
+  back("/admin", { ok: "creado" });
+}
+
+export async function resetPasswordAction(f: FormData) {
+  await requireAdmin();
+  const id = Number(str(f, "id"));
+  const password = String(f.get("password") ?? "");
+  if (password.length < 6) back("/admin", { e: "corta" });
+  await query("update users set password_hash = $1 where id = $2", [await hashPassword(password), id]);
+  await query("delete from sessions where user_id = $1", [id]);
+  back("/admin", { ok: "clave" });
+}
+
+export async function deleteUserAction(f: FormData) {
+  const admin = await requireAdmin();
+  const id = Number(str(f, "id"));
+  if (id === admin.id) back("/admin", { e: "tuyo" });
+  await query("delete from users where id = $1", [id]);
+  back("/admin", { ok: "borrado" });
+}
+
+export async function saveSettingsAction(f: FormData) {
+  await requireAdmin();
+  const v = {
+    open_hour: Number(str(f, "open_hour")),
+    close_hour: Number(str(f, "close_hour")),
+    lunch_start: Number(str(f, "lunch_start")),
+    lunch_end: Number(str(f, "lunch_end")),
+  };
+  const okRange = Object.values(v).every((n) => Number.isInteger(n) && n >= 0 && n <= 24);
+  if (!okRange || v.open_hour >= v.close_hour || v.lunch_start > v.lunch_end) back("/admin", { e: "horario" });
+  for (const [k, val] of Object.entries(v)) {
+    await query("update settings set value = $1 where key = $2", [String(val), k]);
+  }
+  revalidatePath("/");
+  back("/admin", { ok: "horario" });
+}

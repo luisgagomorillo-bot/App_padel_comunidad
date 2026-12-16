@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pádel · Reservas de la comunidad
 
-## Getting Started
+App web para reservar la pista de pádel de la comunidad.
 
-First, run the development server:
+## Reglas
+- Franjas de 1 hora de 09:00 a 22:00, con la comida (14:00–16:00) bloqueada. Todo se puede cambiar desde **Admin → Horario**.
+- Máximo **1 hora por vivienda y día**. Se puede reservar con cualquier antelación.
+- Las horas ocupadas aparecen bloqueadas y muestran qué vivienda las tiene.
+- Las reglas se comprueban en el servidor y en la base de datos (restricciones únicas), así que no se pueden saltar ni con dos reservas simultáneas.
+- No hay registro público: la administración da de alta cada vivienda.
 
+## Desarrollo local
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
+Sin `DATABASE_URL` usa una base de datos Postgres embebida (PGlite) en `.data/`.
+La primera vez crea el usuario `admin` con contraseña `admin1234` (o la de `ADMIN_PASSWORD`). **Cámbiala al entrar.**
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Producción
+Variables de entorno:
+- `DATABASE_URL`: cadena de conexión de Postgres (Neon, Supabase…).
+- `ADMIN_PASSWORD`: contraseña inicial del usuario `admin`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Las tablas se crean solas al arrancar.
