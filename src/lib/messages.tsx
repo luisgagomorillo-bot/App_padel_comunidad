@@ -19,6 +19,8 @@ export const ERRORS: Record<string, string> = {
   distintas: "Las contraseñas nuevas no coinciden.",
   usuario: "Usuario no válido: usa letras, números, punto, guion o guion bajo (sin espacios).",
   existe: "Ya existe un usuario con ese nombre.",
+  nombreusuario: "Elige un nombre de usuario de 3 a 30 caracteres: letras, números, espacios, punto, guion o guion bajo.",
+  usuariotomado: "Ese nombre de usuario ya está cogido. Prueba con otro.",
   tuyo: "No puedes borrar tu propia cuenta de administración.",
 };
 

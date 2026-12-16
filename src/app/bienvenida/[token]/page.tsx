@@ -33,14 +33,26 @@ export default async function Bienvenida({ params, searchParams }: PageProps<"/b
           ) : (
             <form action={acceptInviteAction} className="space-y-4">
               <Flash e={e} />
-              <p>
-                Tu usuario es <strong className="rounded-lg bg-brand-soft px-2 py-0.5 text-brand-dark">{user.username}</strong>. Crea tu
-                contraseña para empezar a reservar.
-              </p>
+              <p>Elige tu nombre de usuario y tu contraseña para empezar a reservar.</p>
               <input type="hidden" name="token" value={token} />
-              <input type="text" name="username" value={user.username} autoComplete="username" readOnly hidden />
               <label className="block">
-                <span className="text-sm font-semibold">Nueva contraseña</span>
+                <span className="text-sm font-semibold">Nombre de usuario</span>
+                <input
+                  name="username"
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="p. ej. luisgago"
+                  className={input}
+                />
+                <span className="mt-1 block text-xs text-muted">El que tú quieras. Es el que usarás para entrar.</span>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold">Contraseña</span>
                 <input name="password" type="password" required minLength={6} autoComplete="new-password" className={input} />
               </label>
               <label className="block">

@@ -6,6 +6,7 @@ import { Flash } from "@/lib/messages";
 import { registerAction } from "../public-actions";
 import { SubmitButton } from "../ui";
 import { Logo } from "../chrome";
+import { ViviendaPicker } from "./vivienda-picker";
 
 const input =
   "mt-1.5 w-full rounded-xl bg-surface px-4 py-3.5 text-[16px] outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand";
@@ -33,20 +34,7 @@ export default async function Registro({ searchParams }: PageProps<"/registro">)
             </p>
           ) : (
             <form action={registerAction} className="space-y-4">
-              <label className="block">
-                <span className="text-sm font-semibold">Tu vivienda</span>
-                <select name="vivienda" required defaultValue="" className={input}>
-                  <option value="" disabled>
-                    Elige tu vivienda…
-                  </option>
-                  {free.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.display_name === v.username ? v.display_name : `${v.display_name} (usuario: ${v.username})`}
-                    </option>
-                  ))}
-                </select>
-                <span className="mt-1 block text-xs text-muted">Solo aparecen las viviendas que aún no tienen cuenta.</span>
-              </label>
+              <ViviendaPicker viviendas={free} inputClass={input} />
               <label className="block">
                 <span className="text-sm font-semibold">Tu nombre</span>
                 <input name="contact_name" required maxLength={80} autoComplete="name" placeholder="Nombre y apellido" className={input} />
@@ -58,6 +46,22 @@ export default async function Registro({ searchParams }: PageProps<"/registro">)
                 <input name="email" type="email" autoComplete="email" className={input} />
               </label>
               <label className="block">
+                <span className="text-sm font-semibold">Nombre de usuario</span>
+                <input
+                  name="username"
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="p. ej. luisgago"
+                  className={input}
+                />
+                <span className="mt-1 block text-xs text-muted">El que tú quieras. Es el que usarás para entrar.</span>
+              </label>
+              <label className="block">
                 <span className="text-sm font-semibold">Contraseña</span>
                 <input name="password" type="password" required minLength={6} autoComplete="new-password" className={input} />
               </label>
@@ -67,7 +71,7 @@ export default async function Registro({ searchParams }: PageProps<"/registro">)
               </label>
               <SubmitButton className="w-full rounded-full py-3.5 text-base">Solicitar acceso</SubmitButton>
               <p className="text-center text-xs text-muted">
-                Para entrar usarás el código de tu vivienda como usuario y esta contraseña.
+                Para entrar usarás tu nombre de usuario y esta contraseña.
               </p>
             </form>
           )}
