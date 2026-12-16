@@ -22,7 +22,7 @@ export function RowCheck({ id, label }: { id: number; label: string }) {
       form={FORM}
       aria-label={`Marcar ${label}`}
       onChange={() => set(count())}
-      className="size-5 shrink-0 accent-[#0d6b5c]"
+      className="size-5 shrink-0 accent-[#02172d]"
     />
   );
 }

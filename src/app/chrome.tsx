@@ -1,29 +1,15 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Marca de la app: pala de Pádel Mahonia + nombre. */
-export function PaddleMark({ className = "size-9" }: { className?: string }) {
-  return (
-    <svg viewBox="16 6 72 88" className={className} aria-hidden>
-      <path
-        d="M23 89 L28.5 33 C30 19 39 11 52 11 L63 11 C77 11 84 21 83 33 C81.5 51 66 61 47 69 C40 72 35 78 30 85 C28.5 88 26 89 23 89 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="4.5"
-        strokeLinejoin="round"
-      />
-      <g fill="currentColor">
-        {[[53, 27], [61.5, 27], [70, 27], [49, 35.5], [57.5, 35.5], [66, 35.5], [74.5, 35.5], [53, 44], [61.5, 44], [70, 44]].map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.6" />
-        ))}
-      </g>
-    </svg>
-  );
+/** Marca de la app: la pala del logo de Pádel Mahonia (PNG crema con transparencia). */
+export function PaddleMark({ className = "h-10 w-auto" }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo-mark.png" alt="" width={408} height={493} className={className} />;
 }
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`flex items-center gap-3 text-[#ede6d8] ${className}`}>
+    <span className={`flex items-center gap-3 text-[#fcf8f5] ${className}`}>
       <PaddleMark />
       <span className="leading-none">
         <span className="block text-[11px] font-medium tracking-[0.42em]">PÁDEL</span>
