@@ -1,18 +1,16 @@
 import Link from "next/link";
-import {
-  Lock,
-  UtensilsCrossed,
-  Check,
-  CalendarSearch,
-  Hourglass,
-} from "lucide-react";
+import { Lock, UtensilsCrossed, Check, Hourglass, Clock } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import {
+  SLOT,
   nowMadrid,
   isValidDay,
   addDays,
+  daysBetween,
   formatDay,
   hh,
+  tm,
+  dur,
   getSettings,
   lastBookableDay,
   aheadLabel,
@@ -25,6 +23,55 @@ import { Screen } from "../../chrome";
 import { SubmitButton } from "../../ui";
 import { ScrollIntoView } from "./scroll";
 
+/**
+ * Filas de la lista: cada franja libre va sola; las reservas se muestran como un bloque
+ * (inicio–fin) y las franjas seguidas de comida, pasadas, bloqueadas o aún no abiertas se agrupan.
+ */
+type Row =
+  | { kind: "free"; slot: Extract<Slot, { state: "free" }> }
+  | { kind: "mine"; slot: Extract<Slot, { state: "mine" }> }
+  | { kind: "taken"; slot: Extract<Slot, { state: "taken" }> }
+  | { kind: "lunch" | "past" | "blocked"; from: number; to: number }
+  | {
+      kind: "later";
+      from: number;
+      to: number;
+      opens: { day: string; min: number };
+    };
+
+function toRows(slots: Slot[]): Row[] {
+  const rows: Row[] = [];
+  for (const s of slots) {
+    const prev = rows.at(-1);
+    switch (s.state) {
+      case "free":
+        rows.push({ kind: "free", slot: s });
+        break;
+      case "mine":
+        if (s.first) rows.push({ kind: "mine", slot: s });
+        break;
+      case "taken":
+        if (s.first) rows.push({ kind: "taken", slot: s });
+        break;
+      case "later":
+        if (prev?.kind === "later" && prev.to === s.min) prev.to += SLOT;
+        else
+          rows.push({
+            kind: "later",
+            from: s.min,
+            to: s.min + SLOT,
+            opens: s.opens,
+          });
+        break;
+      default:
+        if (prev && prev.kind === s.state && "to" in prev && prev.to === s.min)
+          prev.to += SLOT;
+        else rows.push({ kind: s.state, from: s.min, to: s.min + SLOT });
+    }
+  }
+  return rows;
+}
+
 export default async function Reservar({
   searchParams,
 }: PageProps<"/reservar">) {
@@ -33,20 +80,17 @@ export default async function Reservar({
   const today = nowMadrid().day;
   const last = lastBookableDay(await getSettings());
   let day = isValidDay(sp.d) && sp.d >= today ? sp.d : today;
-  if (last && day > last) day = last;
-  const { settings, slots } = await getDaySlots(day, user);
+  if (day > last) day = last;
+  const { settings, slots, used, left } = await getDaySlots(day, user);
 
-  // Con límite de antelación solo se muestran los días que tienen alguna hora reservable.
-  const count = last
-    ? Math.round(
-        (Date.parse(`${last}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) /
-          86_400_000,
-      ) + 1
-    : 30;
-  const horizon = addDays(today, count - 1);
-  const start = day > horizon ? addDays(day, -3) : today;
-  const days = Array.from({ length: count }, (_, i) => addDays(start, i));
-  const freeCount = slots.filter((s) => s.state === "free").length;
+  // Solo se muestran los días que tienen alguna franja dentro de la antelación permitida.
+  const days = Array.from({ length: daysBetween(today, last) + 1 }, (_, i) =>
+    addDays(today, i),
+  );
+  const freeCount = slots.filter(
+    (s) => s.state === "free" || s.state === "blocked",
+  ).length;
+  const price = settings.slot_price_cents;
 
   return (
     <Screen title="Reservar pista">
@@ -85,24 +129,7 @@ export default async function Reservar({
       </div>
       <ScrollIntoView id="day-active" />
 
-      {!last && (
-        <form className="mt-3 flex items-center gap-2 rounded-2xl bg-surface px-3 py-2">
-          <CalendarSearch className="size-5 text-muted" />
-          <input
-            type="date"
-            name="d"
-            defaultValue={day}
-            min={today}
-            aria-label="Elegir otra fecha"
-            className="min-w-0 flex-1 bg-transparent py-1 text-[15px] outline-none"
-          />
-          <button className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold shadow-sm">
-            Ir
-          </button>
-        </form>
-      )}
-
-      <div className="mb-3 mt-6 flex items-baseline justify-between">
+      <div className="mb-1 mt-6 flex items-baseline justify-between">
         <h2 className="text-[22px] font-extrabold tracking-tight first-letter:uppercase">
           {formatDay(day)}
         </h2>
@@ -110,82 +137,129 @@ export default async function Reservar({
           {freeCount} {freeCount === 1 ? "libre" : "libres"}
         </span>
       </div>
+      <p className="mb-4 flex items-center gap-1.5 text-sm text-muted">
+        <Clock className="size-4" />
+        {used === 0
+          ? `Puedes reservar hasta ${dur(settings.max_slots)} este día`
+          : left > 0
+            ? `Llevas ${dur(used)} este día · te quedan ${dur(left)}`
+            : `Ya tienes ${dur(used)} este día (el máximo)`}
+      </p>
 
-      <ul className="space-y-2.5">
-        {slots.map((s) => (
+      <ul className="space-y-2">
+        {toRows(slots).map((r) => (
           <SlotRow
-            key={s.hour}
-            slot={s}
+            key={"slot" in r ? r.slot.min : r.from}
+            row={r}
             day={day}
             isAdmin={user.is_admin}
-            price={euros(settings.price_cents)}
+            price={price}
           />
         ))}
       </ul>
 
       <p className="mt-6 text-center text-xs text-muted">
         Horario {hh(settings.open_hour)}–{hh(settings.close_hour)} · Comida{" "}
-        {hh(settings.lunch_start)}–{hh(settings.lunch_end)} · {euros(settings.price_cents)}/hora (recibo de la comunidad) · Máximo 1
-        hora por vivienda y día
-        {settings.max_ahead > 0 &&
-          ` · Hasta ${aheadLabel(settings.max_ahead)} de antelación`}
+        {hh(settings.lunch_start)}–{hh(settings.lunch_end)} · {euros(price)} la
+        media hora (recibo de la comunidad) · Máximo {dur(settings.max_slots)}{" "}
+        por vivienda y día · Hasta {aheadLabel(settings.max_ahead)} de
+        antelación
       </p>
     </Screen>
   );
 }
 
+const ROW =
+  "flex min-h-[56px] items-center justify-between gap-3 rounded-2xl px-4 py-2.5";
+
+function Time({ from, to, dim }: { from: number; to: number; dim?: boolean }) {
+  return (
+    <span
+      className={`shrink-0 whitespace-nowrap text-[16px] font-bold tabular-nums ${dim ? "opacity-50" : ""}`}
+    >
+      {tm(from)} <span className="font-medium text-muted">– {tm(to)}</span>
+    </span>
+  );
+}
+
 function SlotRow({
-  slot: s,
+  row: r,
   day,
   isAdmin,
   price,
 }: {
-  slot: Slot;
+  row: Row;
   day: string;
   isAdmin: boolean;
-  price: string;
+  price: number;
 }) {
-  const time = (
-    <span className="w-[118px] shrink-0 whitespace-nowrap text-[17px] font-bold tabular-nums">
-      {hh(s.hour)}{" "}
-      <span className="font-medium text-muted">– {hh(s.hour + 1)}</span>
-    </span>
-  );
-  const row =
-    "flex min-h-[64px] items-center justify-between gap-3 rounded-2xl px-4 py-3";
-
-  switch (s.state) {
-    case "free":
+  switch (r.kind) {
+    case "free": {
+      const s = r.slot;
       return (
-        <li
-          id={`h${s.hour}`}
-          className={`${row} bg-white ring-1 ring-stone-200`}
-        >
-          {time}
-          <form action={bookAction}>
-            <input type="hidden" name="day" value={day} />
-            <input type="hidden" name="hour" value={s.hour} />
-            <SubmitButton className="rounded-full px-5">
-              Reservar · {price}
-            </SubmitButton>
-          </form>
+        <li id={`m${s.min}`}>
+          <details className="group rounded-2xl bg-white ring-1 ring-stone-200 open:ring-2 open:ring-brand">
+            <summary
+              className={`${ROW} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+            >
+              <Time from={s.min} to={s.min + SLOT} />
+              <span className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white group-open:bg-surface group-open:text-ink">
+                <span className="group-open:hidden">Reservar</span>
+                <span className="hidden group-open:inline">Cerrar</span>
+              </span>
+            </summary>
+            <form action={bookAction} className="px-4 pb-4">
+              <input type="hidden" name="day" value={day} />
+              <input type="hidden" name="start" value={s.min} />
+              <p className="mb-2 text-sm text-muted">
+                ¿Cuánto tiempo? Empieza a las {tm(s.min)}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {[1, 2, 3].map((n) =>
+                  s.options.includes(n) ? (
+                    <SubmitButton
+                      key={n}
+                      name="n"
+                      value={n}
+                      className="flex flex-col items-center rounded-xl py-2"
+                    >
+                      <span className="text-[15px]">{dur(n)}</span>
+                      <span className="text-xs font-medium opacity-80">
+                        {tm(s.min)}–{tm(s.min + n * SLOT)} · {euros(n * price)}
+                      </span>
+                    </SubmitButton>
+                  ) : (
+                    <span
+                      key={n}
+                      className="flex flex-col items-center rounded-xl bg-surface py-2 text-sm font-bold text-muted opacity-60"
+                    >
+                      <span className="text-[15px]">{dur(n)}</span>
+                      <span className="text-xs font-medium">No disponible</span>
+                    </span>
+                  ),
+                )}
+              </div>
+            </form>
+          </details>
         </li>
       );
-    case "mine":
+    }
+    case "mine": {
+      const s = r.slot;
       return (
         <li
-          id={`h${s.hour}`}
-          className={`${row} bg-accent-soft ring-2 ring-accent`}
+          id={`m${s.min}`}
+          className={`${ROW} bg-accent-soft ring-2 ring-accent`}
         >
-          {time}
+          <Time from={s.min} to={s.end} />
           <span className="flex items-center gap-2">
             <span className="flex items-center gap-1 text-sm font-bold text-[#c2410c]">
               <Check className="size-4" />{" "}
-              {s.started ? "Tuya · ya empezada" : "Tuya"}
+              {s.started ? "Tuya · empezada" : "Tuya"}
             </span>
             {!s.started && (
               <CancelForm
-                id={s.id}
+                id={s.group}
                 day={day}
                 label="Cancelar"
                 confirm="¿Cancelar tu reserva?"
@@ -194,18 +268,20 @@ function SlotRow({
           </span>
         </li>
       );
-    case "taken":
+    }
+    case "taken": {
+      const s = r.slot;
       return (
-        <li id={`h${s.hour}`} className={`${row} bg-surface`}>
-          <span className="opacity-60">{time}</span>
-          <span className="flex items-center gap-2 text-sm text-muted">
-            <Lock className="size-4" />
-            <span>
-              Ocupada · <strong className="text-ink">{s.who}</strong>
+        <li id={`m${s.min}`} className={`${ROW} bg-surface`}>
+          <Time from={s.min} to={s.end} dim />
+          <span className="flex min-w-0 items-center gap-2 text-sm text-muted">
+            <Lock className="size-4 shrink-0" />
+            <span className="min-w-0 truncate">
+              <strong className="text-ink">{s.who}</strong>
             </span>
             {isAdmin && (
               <CancelForm
-                id={s.id}
+                id={s.group}
                 day={day}
                 label="Anular"
                 confirm={`¿Anular la reserva de ${s.who}?`}
@@ -214,12 +290,13 @@ function SlotRow({
           </span>
         </li>
       );
+    }
     case "lunch":
       return (
         <li
-          className={`${row} bg-[repeating-linear-gradient(135deg,#f3f5f6_0_10px,#eceff0_10px_20px)] text-muted`}
+          className={`${ROW} bg-[repeating-linear-gradient(135deg,#f3f5f6_0_10px,#eceff0_10px_20px)] text-muted`}
         >
-          <span className="opacity-60">{time}</span>
+          <Time from={r.from} to={r.to} dim />
           <span className="flex items-center gap-1.5 text-sm">
             <UtensilsCrossed className="size-4" /> Comida
           </span>
@@ -227,28 +304,28 @@ function SlotRow({
       );
     case "blocked":
       return (
-        <li className={`${row} bg-white ring-1 ring-stone-100`}>
-          <span className="opacity-50">{time}</span>
+        <li className={`${ROW} bg-white ring-1 ring-stone-100`}>
+          <Time from={r.from} to={r.to} dim />
           <span className="text-right text-sm text-muted">
-            Ya tienes tu hora
+            Libre · ya tienes tu máximo
           </span>
         </li>
       );
     case "later":
       return (
-        <li className={`${row} bg-white ring-1 ring-stone-100`}>
-          <span className="opacity-50">{time}</span>
+        <li className={`${ROW} bg-white ring-1 ring-stone-100`}>
+          <Time from={r.from} to={r.to} dim />
           <span className="flex items-center gap-1.5 text-right text-sm text-muted">
             <Hourglass className="size-4 shrink-0" />
-            Se abre {openDay(s.opens.day)} a las {hh(s.opens.hour)}
+            Se abre {openDay(r.opens.day)} a las {tm(r.opens.min)}
           </span>
         </li>
       );
     case "past":
       return (
-        <li className={`${row} opacity-40`}>
-          {time}
-          <span className="text-sm text-muted">Pasada</span>
+        <li className={`${ROW} opacity-40`}>
+          <Time from={r.from} to={r.to} />
+          <span className="text-sm text-muted">Pasado</span>
         </li>
       );
   }

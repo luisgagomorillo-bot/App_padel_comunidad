@@ -28,11 +28,12 @@ export function monthLabel(m: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** slots = franjas de media hora reservadas. */
 export type HomeCharge = {
   user_id: number;
   display_name: string;
   username: string;
-  hours: number;
+  slots: number;
   cents: number;
 };
 
@@ -40,7 +41,7 @@ export type HomeCharge = {
 export async function monthSummary(m: string) {
   const { from, to } = monthRange(m);
   const rows = await query<HomeCharge>(
-    `select u.id as user_id, u.display_name, u.username, count(*)::int as hours, sum(b.price_cents)::int as cents
+    `select u.id as user_id, u.display_name, u.username, count(*)::int as slots, sum(b.price_cents)::int as cents
        from bookings b join users u on u.id = b.user_id
       where b.day >= $1 and b.day < $2
       group by u.id, u.display_name, u.username
@@ -48,24 +49,30 @@ export async function monthSummary(m: string) {
     [from, to],
   );
   const total = rows.reduce(
-    (a, r) => ({ hours: a.hours + r.hours, cents: a.cents + r.cents }),
-    { hours: 0, cents: 0 },
+    (a, r) => ({ slots: a.slots + r.slots, cents: a.cents + r.cents }),
+    { slots: 0, cents: 0 },
   );
   return { rows, total };
 }
 
-/** Reservas de una vivienda en un mes, con su precio. */
+/** Reservas (agrupadas) de una vivienda en un mes, con su precio. */
 export async function userMonth(userId: number, m: string) {
   const { from, to } = monthRange(m);
   const rows = await query<{
-    id: number;
+    group: number;
     day: string;
-    hour: number;
-    price_cents: number;
+    start: number;
+    slots: number;
+    cents: number;
   }>(
-    `select id, day::text as day, hour, price_cents from bookings
-      where user_id = $1 and day >= $2 and day < $3 order by day, hour`,
+    `select group_id as "group", day::text as day, min(start_min)::int as start, count(*)::int as slots, sum(price_cents)::int as cents
+       from bookings where user_id = $1 and day >= $2 and day < $3
+      group by group_id, day order by day, start`,
     [userId, from, to],
   );
-  return { rows, cents: rows.reduce((a, r) => a + r.price_cents, 0) };
+  return {
+    rows,
+    slots: rows.reduce((a, r) => a + r.slots, 0),
+    cents: rows.reduce((a, r) => a + r.cents, 0),
+  };
 }

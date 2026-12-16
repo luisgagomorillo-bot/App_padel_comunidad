@@ -69,8 +69,22 @@ alter table users add column if not exists contact_name text;
 alter table users add column if not exists registered_at timestamptz;
 create unique index if not exists users_username_lower on users (lower(username));
 alter table bookings add column if not exists price_cents integer not null default 200;
+alter table bookings add column if not exists start_min integer;
+alter table bookings add column if not exists group_id integer;
+alter table bookings drop constraint if exists bookings_one_per_day;
+alter table bookings drop constraint if exists bookings_slot_unique;
+alter table bookings alter column hour drop not null;
+insert into bookings (user_id, day, hour, created_at, price_cents, start_min, group_id)
+  select user_id, day, hour, created_at, price_cents / 2, hour * 60 + 30, -id from bookings where start_min is null;
+update bookings set start_min = hour * 60, group_id = -id, price_cents = price_cents - price_cents / 2 where start_min is null;
+alter table bookings alter column start_min set not null;
+alter table bookings alter column group_id set not null;
+create unique index if not exists bookings_slot_unique2 on bookings (day, start_min);
+create index if not exists bookings_group on bookings (group_id);
+create index if not exists bookings_user_day on bookings (user_id, day);
+create sequence if not exists booking_group_seq;
 insert into settings (key, value) values
-  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '168'), ('price_cents', '200')
+  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '168'), ('price_cents', '200'), ('slot_price_cents', '100'), ('max_slots', '3')
 on conflict (key) do nothing;
 `;
 

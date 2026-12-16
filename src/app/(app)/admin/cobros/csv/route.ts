@@ -11,16 +11,17 @@ export async function GET(req: Request) {
 
   const cell = (v: string) =>
     /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const hours = (slots: number) => String(slots / 2).replace(".", ",");
   const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   const lines = [
     ["Vivienda", "Usuario", "Horas", "Importe (€)"],
     ...rows.map((r) => [
       r.display_name,
       r.username,
-      String(r.hours),
+      hours(r.slots),
       money(r.cents),
     ]),
-    ["TOTAL", "", String(total.hours), money(total.cents)],
+    ["TOTAL", "", hours(total.slots), money(total.cents)],
   ].map((l) => l.map(cell).join(";"));
 
   return new Response("\uFEFF" + lines.join("\r\n") + "\r\n", {

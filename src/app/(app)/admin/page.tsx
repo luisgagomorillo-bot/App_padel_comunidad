@@ -12,6 +12,9 @@ import {
   AHEAD_OPTIONS,
   aheadLabel,
   euros,
+  tm,
+  dur,
+  MAX_SLOTS_OPTIONS,
 } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
 import {
@@ -62,15 +65,21 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       `select id, username, display_name, is_admin, activated, approved, email, contact_name, registered_at::text
          from users order by is_admin desc, id`,
     ),
-    query<{ id: number; day: string; hour: number; display_name: string }>(
-      `select b.id, b.day::text as day, b.hour, u.display_name
+    query<{
+      id: number;
+      day: string;
+      start: number;
+      slots: number;
+      display_name: string;
+    }>(
+      `select b.group_id as id, b.day::text as day, min(b.start_min)::int as start, count(*)::int as slots, u.display_name
          from bookings b join users u on u.id = b.user_id
-        where b.day >= $1 order by b.day, b.hour limit 100`,
+        where b.day >= $1 group by b.group_id, b.day, u.display_name order by b.day, start limit 100`,
       [today],
     ),
     monthSummary(month),
   ]);
-  const future = upcoming.filter((b) => !isPast(b.day, b.hour));
+  const future = upcoming.filter((b) => !isPast(b.day, b.start));
   const requests = users.filter((u) => u.activated && !u.approved);
   const homes = users.filter((u) => !u.is_admin);
   const unregistered = homes.filter((u) => !u.activated).length;
@@ -213,7 +222,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           <span className="min-w-0 flex-1">
             <span className="block text-lg font-extrabold">Cobros del mes</span>
             <span className="block text-sm text-muted">
-              {monthLabel(month)} · {bill.total.hours} h ·{" "}
+              {monthLabel(month)} · {dur(bill.total.slots)} ·{" "}
               <strong className="text-ink">{euros(bill.total.cents)}</strong>
             </span>
           </span>
@@ -242,7 +251,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                         month: "short",
                       })}
                     </span>{" "}
-                    · {hh(b.hour)}–{hh(b.hour + 1)} ·{" "}
+                    · {tm(b.start)}–{tm(b.start + b.slots * 30)} ·{" "}
                     <strong>{b.display_name}</strong>
                   </Link>
                   <form action={cancelAction}>
@@ -305,12 +314,26 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
               </select>
             </label>
             <label className="col-span-2 block text-sm">
-              <span className="font-medium">Precio por hora (€)</span>
+              <span className="font-medium">Máximo por vivienda y día</span>
+              <select
+                name="max_slots"
+                defaultValue={settings.max_slots}
+                className={`${input} mt-1`}
+              >
+                {MAX_SLOTS_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {dur(n)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="col-span-2 block text-sm">
+              <span className="font-medium">Precio por media hora (€)</span>
               <input
                 name="price"
                 inputMode="decimal"
                 required
-                defaultValue={(settings.price_cents / 100).toLocaleString(
+                defaultValue={(settings.slot_price_cents / 100).toLocaleString(
                   "es-ES",
                 )}
                 className={`${input} mt-1`}

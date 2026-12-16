@@ -1,6 +1,6 @@
 import { Download } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { euros } from "@/lib/schedule";
+import { euros, dur } from "@/lib/schedule";
 import { currentMonth, isMonth, monthSummary, shiftMonth } from "@/lib/billing";
 import { Screen } from "../../../chrome";
 import { MonthNav } from "../../month-nav";
@@ -23,7 +23,7 @@ export default async function Cobros({
       <div className="mt-5 grid grid-cols-3 gap-3 text-center">
         {[
           ["Viviendas", String(rows.length)],
-          ["Horas", String(total.hours)],
+          ["Tiempo", dur(total.slots)],
           ["Total", euros(total.cents)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white p-3">
@@ -71,7 +71,7 @@ export default async function Cobros({
                     {euros(r.cents)}
                   </span>
                   <span className="block text-sm text-muted">
-                    {r.hours} {r.hours === 1 ? "hora" : "horas"}
+                    {dur(r.slots)}
                   </span>
                 </span>
               </li>

@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { formatDay, hh, euros, isPast } from "@/lib/schedule";
+import { formatDay, tm, dur, euros, isPast } from "@/lib/schedule";
 import { currentMonth, isMonth, userMonth } from "@/lib/billing";
 import { Screen } from "../../../chrome";
 import { MonthNav } from "../../month-nav";
@@ -11,7 +11,7 @@ export default async function Gastos({
   const { m } = (await searchParams) as { m?: string };
   const current = currentMonth();
   const month = isMonth(m) && m <= current ? m : current;
-  const { rows, cents } = await userMonth(user.id, month);
+  const { rows, slots, cents } = await userMonth(user.id, month);
 
   return (
     <Screen title="Mis gastos" back="/perfil" sheetClass="bg-surface">
@@ -23,9 +23,7 @@ export default async function Gastos({
           {euros(cents)}
         </p>
         <p className="text-sm text-white/70">
-          {rows.length}{" "}
-          {rows.length === 1 ? "hora reservada" : "horas reservadas"} · se cobra
-          en el recibo de la comunidad
+          {dur(slots)} reservado · se cobra en el recibo de la comunidad
         </p>
       </div>
 
@@ -37,7 +35,7 @@ export default async function Gastos({
         <ul className="mt-5 divide-y divide-stone-100 overflow-hidden rounded-2xl bg-white">
           {rows.map((b) => (
             <li
-              key={b.id}
+              key={b.group}
               className="flex items-center justify-between gap-3 px-5 py-3.5"
             >
               <span>
@@ -49,14 +47,11 @@ export default async function Gastos({
                   })}
                 </span>
                 <span className="block text-sm text-muted">
-                  {hh(b.hour)}–{hh(b.hour + 1)}
-                  {!isPast(b.day, b.hour) &&
-                    " · pendiente de jugar"}
+                  {tm(b.start)}–{tm(b.start + b.slots * 30)} · {dur(b.slots)}
+                  {!isPast(b.day, b.start) && " · pendiente de jugar"}
                 </span>
               </span>
-              <span className="font-bold tabular-nums">
-                {euros(b.price_cents)}
-              </span>
+              <span className="font-bold tabular-nums">{euros(b.cents)}</span>
             </li>
           ))}
         </ul>

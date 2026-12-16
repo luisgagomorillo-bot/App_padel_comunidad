@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { nowMadrid, formatDay, hh } from "@/lib/schedule";
+import { nowMadrid, formatDay, tm, dur, euros } from "@/lib/schedule";
 import { getUpcoming } from "@/lib/slots";
 import { Flash } from "@/lib/messages";
 import { cancelAction } from "../../../actions";
@@ -32,7 +32,7 @@ export default async function MisReservas({
         <ul className="space-y-3">
           {upcoming.map((b) => (
             <li
-              key={b.id}
+              key={b.group}
               className="flex items-center gap-4 rounded-2xl bg-white p-4"
             >
               <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-accent-soft text-center leading-none">
@@ -50,11 +50,12 @@ export default async function MisReservas({
                   {formatDay(b.day, { weekday: "long" })}
                 </span>
                 <span className="block text-muted">
-                  {hh(b.hour)}–{hh(b.hour + 1)}
+                  {tm(b.start)}–{tm(b.start + b.slots * 30)} · {dur(b.slots)} ·{" "}
+                  {euros(b.cents)}
                 </span>
               </Link>
               <form action={cancelAction}>
-                <input type="hidden" name="id" value={b.id} />
+                <input type="hidden" name="id" value={b.group} />
                 <input type="hidden" name="from" value="perfil" />
                 <SubmitButton
                   variant="danger"

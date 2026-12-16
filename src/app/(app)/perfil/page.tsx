@@ -7,7 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { nowMadrid, euros } from "@/lib/schedule";
+import { nowMadrid, euros, dur } from "@/lib/schedule";
 import { currentMonth, userMonth } from "@/lib/billing";
 import { getUpcoming } from "@/lib/slots";
 import { logoutAction } from "../../actions";
@@ -57,7 +57,7 @@ export default async function Perfil() {
           href="/perfil/gastos"
           icon={<Receipt className="size-6" strokeWidth={1.6} />}
           title="Mis gastos"
-          subtitle={`Este mes: ${spent.rows.length} h · ${euros(spent.cents)}`}
+          subtitle={`Este mes: ${dur(spent.slots)} · ${euros(spent.cents)}`}
         />
         <MenuRow
           href="/perfil/contrasena"

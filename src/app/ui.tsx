@@ -14,16 +14,22 @@ export function SubmitButton({
   className = "",
   variant = "primary",
   confirm,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   className?: string;
   variant?: keyof typeof VARIANTS;
   confirm?: string;
+  name?: string;
+  value?: string | number;
 }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
       onClick={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();

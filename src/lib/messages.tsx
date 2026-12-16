@@ -16,7 +16,7 @@ export const ERRORS: Record<string, string> = {
   antelacion:
     "Todavía no se puede reservar esa hora: estás fuera de la antelación permitida.",
   yatienes:
-    "Tu vivienda ya tiene una reserva ese día. Solo se permite 1 hora por día.",
+    "Con eso tu vivienda pasaría del máximo diario de reserva. Elige menos tiempo u otro día.",
   ocupada: "Vaya, alguien acaba de reservar esa hora.",
   noexiste: "Esa reserva ya no existe.",
   noestuya: "Solo puedes cancelar tus propias reservas.",

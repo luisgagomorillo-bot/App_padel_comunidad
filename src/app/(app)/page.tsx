@@ -8,7 +8,7 @@ import {
   Clock,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { nowMadrid, formatDay, hh } from "@/lib/schedule";
+import { nowMadrid, formatDay, tm, dur } from "@/lib/schedule";
 import { getDaySlots, getUpcoming } from "@/lib/slots";
 import { Flash } from "@/lib/messages";
 import { Screen, SectionTitle } from "../chrome";
@@ -66,10 +66,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {next.day === today
                 ? "Hoy"
                 : formatDay(next.day, { weekday: "long" })}
-              , {hh(next.hour)}–{hh(next.hour + 1)}
+              , {tm(next.start)}–{tm(next.start + next.slots * 30)}
             </span>
             <span className="block text-sm text-muted">
-              Pista de pádel · 60 min
+              Pista de pádel · {dur(next.slots)}
             </span>
           </span>
           <ArrowRight className="size-5 text-ink" />
@@ -87,7 +87,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               Aún no tienes ninguna reserva
             </span>
             <span className="block text-sm text-muted">
-              Reserva tu hora de pista en segundos
+              Reserva tu pista en segundos
             </span>
           </span>
           <ArrowRight className="size-5" />
@@ -120,7 +120,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               Hoy
             </span>
             <h2 className="mt-2 text-[22px] font-extrabold tracking-tight">
-              Horas libres
+              Libre hoy
             </h2>
           </div>
           <Link
@@ -133,18 +133,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </div>
         {freeToday.length === 0 ? (
           <p className="mt-3 text-muted">
-            No quedan horas libres hoy. Mira otros días en Reservar.
+            No quedan huecos libres hoy. Mira otros días en Reservar.
           </p>
         ) : (
           <div className="no-scrollbar -mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-2">
             {freeToday.map((s) => (
               <Link
-                key={s.hour}
-                href={`/reservar?d=${today}#h${s.hour}`}
+                key={s.min}
+                href={`/reservar?d=${today}#m${s.min}`}
                 className="flex shrink-0 items-center gap-2 rounded-2xl bg-white px-4 py-3 font-semibold shadow-sm"
               >
                 <Clock className="size-4 text-brand" />
-                {hh(s.hour)}
+                {tm(s.min)}
               </Link>
             ))}
           </div>
