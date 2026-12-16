@@ -14,7 +14,7 @@ export default async function Registro({ searchParams }: PageProps<"/registro">)
   if (await currentUser()) redirect("/");
   const { e } = (await searchParams) as { e?: string };
   const free = await query<{ id: number; username: string; display_name: string }>(
-    "select id, username, display_name from users where not activated and not is_admin order by username",
+    "select id, username, display_name from users where not activated and not is_admin order by id",
   );
 
   return (

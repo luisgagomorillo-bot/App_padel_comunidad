@@ -42,7 +42,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     getSettings(),
     query<Row>(
       `select id, username, display_name, is_admin, activated, approved, email, contact_name, registered_at::text
-         from users order by is_admin desc, username`,
+         from users order by is_admin desc, id`,
     ),
     query<{ id: number; day: string; hour: number; display_name: string }>(
       `select b.id, b.day::text as day, b.hour, u.display_name

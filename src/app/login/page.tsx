@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Flash e={e} ok={ok} />
           <label className="block">
             <span className="text-sm font-semibold">Vivienda / usuario</span>
-            <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="p. ej. P1-1A" className={input} />
+            <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="p. ej. A-2-1" className={input} />
           </label>
           <label className="block">
             <span className="text-sm font-semibold">Contraseña</span>
