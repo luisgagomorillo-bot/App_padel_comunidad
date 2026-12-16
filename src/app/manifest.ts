@@ -4,6 +4,10 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Pádel · Reservas de la comunidad",
     short_name: "Pádel",
+    id: "/",
+    scope: "/",
+    description: "Reserva de la pista de pádel de la comunidad",
+    orientation: "portrait",
     start_url: "/",
     display: "standalone",
     background_color: "#0d6b5c",

@@ -4,6 +4,7 @@ import { nowMadrid } from "@/lib/schedule";
 import { getUpcoming } from "@/lib/slots";
 import { logoutAction } from "../../actions";
 import { Screen, SectionTitle, MenuCard, MenuRow } from "../../chrome";
+import { InstallRow } from "../install";
 
 export default async function Perfil() {
   const user = await requireUser();
@@ -54,6 +55,7 @@ export default async function Perfil() {
           title="Normas de la pista"
           subtitle="Horario, límites y cancelaciones"
         />
+        <InstallRow />
       </MenuCard>
 
       <form action={logoutAction} className="mt-7">

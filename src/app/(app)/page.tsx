@@ -5,6 +5,7 @@ import { nowMadrid, formatDay, hh } from "@/lib/schedule";
 import { getDaySlots, getUpcoming } from "@/lib/slots";
 import { Flash } from "@/lib/messages";
 import { Screen, SectionTitle } from "../chrome";
+import { InstallCard } from "./install";
 
 const ACTIONS = [
   { href: "/reservar", label: "Reservar pista", Icon: CalendarPlus },
@@ -65,6 +66,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <ArrowRight className="size-5" />
         </Link>
       )}
+
+      <InstallCard />
 
       <div className="mt-8 grid grid-cols-4 gap-2">
         {ACTIONS.map(({ href, label, Icon }) => (
