@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { loginAction } from "../actions";
@@ -10,7 +11,7 @@ const input =
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await currentUser()) redirect("/");
-  const { e } = (await searchParams) as { e?: string };
+  const { e, ok } = (await searchParams) as { e?: string; ok?: string };
 
   return (
     <div className="flex min-h-dvh flex-col bg-brand">
@@ -25,7 +26,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <main className="-mt-6 flex-1 rounded-t-[28px] bg-white px-6 pb-10 pt-8">
         <form action={loginAction} className="mx-auto max-w-sm space-y-4">
           <h1 className="text-[22px] font-extrabold tracking-tight">Entrar</h1>
-          <Flash e={e} />
+          <Flash e={e} ok={ok} />
           <label className="block">
             <span className="text-sm font-semibold">Vivienda / usuario</span>
             <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="p. ej. 3B" className={input} />
@@ -35,7 +36,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <input name="password" type="password" required autoComplete="current-password" className={input} />
           </label>
           <SubmitButton className="w-full rounded-full py-3.5 text-base">Entrar</SubmitButton>
-          <p className="pt-2 text-center text-sm text-muted">¿No tienes acceso? Pídeselo a la administración de la comunidad.</p>
+          <Link
+            href="/registro"
+            className="block w-full rounded-full py-3.5 text-center text-base font-bold text-brand ring-1 ring-brand/30"
+          >
+            Registrar mi vivienda
+          </Link>
         </form>
       </main>
     </div>

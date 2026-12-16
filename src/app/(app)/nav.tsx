@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, CalendarDays, CircleUserRound, ShieldCheck } from "lucide-react";
 
-export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
+export function BottomNav({ isAdmin, pending }: { isAdmin: boolean; pending: number }) {
   const path = usePathname();
   const items = [
     { href: "/", label: "Inicio", Icon: House, active: path === "/" },
@@ -24,7 +24,14 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
               active ? "bg-stone-100 text-brand" : "text-ink"
             }`}
           >
-            <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} fill={active ? "currentColor" : "none"} fillOpacity={active ? 0.15 : 0} />
+            <span className="relative">
+              <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} fill={active ? "currentColor" : "none"} fillOpacity={active ? 0.15 : 0} />
+              {href === "/admin" && pending > 0 && (
+                <span className="absolute -right-2 -top-1 grid size-[18px] place-items-center rounded-full bg-accent text-[10px] font-bold text-white">
+                  {pending}
+                </span>
+              )}
+            </span>
             {label}
           </Link>
         ))}

@@ -1,6 +1,10 @@
 // Mensajes que se muestran tras una acción (se pasan por la URL como código, nunca como texto libre).
 export const ERRORS: Record<string, string> = {
   credenciales: "Usuario o contraseña incorrectos.",
+  pendiente: "Tu registro está pendiente de aprobación por la administración. Te avisarán cuando esté listo.",
+  ocupadaviv: "Esa vivienda ya tiene cuenta o una solicitud pendiente. Si es la tuya, habla con la administración.",
+  email: "El email no es válido.",
+  enlace: "El enlace no es válido o ha caducado. Pide uno nuevo a la administración.",
   invalida: "Reserva no válida.",
   horario: "Esa hora está fuera del horario de la pista.",
   comida: "En la franja de la comida no se puede reservar.",
@@ -26,6 +30,10 @@ export const OKS: Record<string, string> = {
   clave: "Contraseña restablecida.",
   borrado: "Vivienda eliminada (y sus reservas).",
   horario: "Horario guardado.",
+  aprobado: "Vivienda aprobada. Ya puede entrar y reservar.",
+  rechazado: "Solicitud rechazada. La vivienda vuelve a estar libre para registrarse.",
+  registrado: "¡Solicitud enviada! La administración la revisará y podrás entrar en cuanto la apruebe.",
+  bienvenida: "¡Contraseña creada! Ya puedes reservar.",
 };
 
 export function Flash({ e, ok }: { e?: string; ok?: string }) {

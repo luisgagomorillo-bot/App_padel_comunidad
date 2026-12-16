@@ -10,23 +10,28 @@ const SESSION_DAYS = 60;
 
 export type User = { id: number; username: string; display_name: string; is_admin: boolean };
 
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+export const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export async function login(username: string, password: string): Promise<boolean> {
-  const rows = await query<User & { password_hash: string }>(
-    "select id, username, display_name, is_admin, password_hash from users where lower(username) = lower($1)",
+export async function login(username: string, password: string): Promise<"ok" | "bad" | "pending"> {
+  const rows = await query<User & { password_hash: string; approved: boolean }>(
+    "select id, username, display_name, is_admin, password_hash, approved from users where lower(username) = lower($1)",
     [username.trim()],
   );
   const user = rows[0];
   // Comparamos siempre (aunque no exista el usuario) para no revelar qué usuarios existen por el tiempo de respuesta.
   const ok = await bcrypt.compare(password, user?.password_hash ?? "$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva");
-  if (!user || !ok) return false;
+  if (!user || !ok) return "bad";
+  if (!user.approved) return "pending";
+  await startSession(user.id);
+  return "ok";
+}
 
+export async function startSession(userId: number) {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
   await query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, $3)", [
     hash(token),
-    user.id,
+    userId,
     expires.toISOString(),
   ]);
   await query("delete from sessions where expires_at < now()");
@@ -37,7 +42,6 @@ export async function login(username: string, password: string): Promise<boolean
     path: "/",
     expires,
   });
-  return true;
 }
 
 export async function logout() {
@@ -53,7 +57,7 @@ export async function currentUser(): Promise<User | null> {
   const rows = await query<User>(
     `select u.id, u.username, u.display_name, u.is_admin
        from sessions s join users u on u.id = s.user_id
-      where s.token_hash = $1 and s.expires_at > now()`,
+      where s.token_hash = $1 and s.expires_at > now() and u.approved`,
     [hash(token)],
   );
   return rows[0] ?? null;

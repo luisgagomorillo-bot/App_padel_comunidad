@@ -1,15 +1,37 @@
 import Link from "next/link";
+import { UserCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { getSettings, nowMadrid, formatDay, hh, isPast } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
-import { createUserAction, resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
+import { resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
+import { approveAction, rejectAction } from "./actions";
+import { ImportForm, InviteButton, PendingLinks } from "./links";
 import { Screen } from "../../chrome";
 import { SubmitButton } from "../../ui";
 
 const input =
   "w-full rounded-xl bg-surface px-3 py-2.5 text-sm outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand";
 const card = "rounded-2xl bg-white p-5";
+
+type Row = {
+  id: number;
+  username: string;
+  display_name: string;
+  is_admin: boolean;
+  activated: boolean;
+  approved: boolean;
+  email: string | null;
+  contact_name: string | null;
+  registered_at: string | null;
+};
+
+const STATUS = {
+  active: { label: "Activa", cls: "bg-brand-soft text-brand-dark" },
+  pending: { label: "Pendiente", cls: "bg-accent-soft text-[#c2410c]" },
+  free: { label: "Sin registrar", cls: "bg-surface text-muted" },
+};
+const statusOf = (u: Row) => (!u.activated ? STATUS.free : !u.approved ? STATUS.pending : STATUS.active);
 
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
@@ -18,8 +40,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   const [settings, users, upcoming] = await Promise.all([
     getSettings(),
-    query<{ id: number; username: string; display_name: string; is_admin: boolean }>(
-      "select id, username, display_name, is_admin from users order by is_admin desc, username",
+    query<Row>(
+      `select id, username, display_name, is_admin, activated, approved, email, contact_name, registered_at::text
+         from users order by is_admin desc, username`,
     ),
     query<{ id: number; day: string; hour: number; display_name: string }>(
       `select b.id, b.day::text as day, b.hour, u.display_name
@@ -29,54 +52,106 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     ),
   ]);
   const future = upcoming.filter((b) => !isPast(b.day, b.hour));
+  const requests = users.filter((u) => u.activated && !u.approved);
+  const homes = users.filter((u) => !u.is_admin);
+  const unregistered = homes.filter((u) => !u.activated).length;
 
   return (
     <Screen title="Administración" sheetClass="bg-surface">
       <div className="space-y-5">
         <Flash e={e} ok={ok} />
 
+        {requests.length > 0 && (
+          <section className={`${card} ring-2 ring-accent`}>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold">
+              <UserCheck className="size-5 text-accent" /> Solicitudes de registro ({requests.length})
+            </h2>
+            <ul className="space-y-3">
+              {requests.map((u) => (
+                <li key={u.id} className="rounded-xl bg-surface p-3">
+                  <p className="font-bold">{u.display_name}</p>
+                  <p className="text-sm text-muted">
+                    {u.contact_name ?? "Sin nombre"}
+                    {u.email && ` · ${u.email}`}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <form action={approveAction}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <SubmitButton className="rounded-full px-4 py-1.5">Aprobar</SubmitButton>
+                    </form>
+                    <form action={rejectAction}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <SubmitButton
+                        variant="danger"
+                        className="rounded-full px-4 py-1.5"
+                        confirm={`¿Rechazar la solicitud de ${u.display_name}? La vivienda volverá a quedar libre.`}
+                      >
+                        Rechazar
+                      </SubmitButton>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Dar de alta una vivienda</h2>
-          <form action={createUserAction} className="grid gap-3">
-            <input name="username" required placeholder="Usuario (p. ej. 3B)" className={input} />
-            <input name="display_name" placeholder="Nombre visible (p. ej. 3º B)" className={input} />
-            <input name="password" required minLength={6} placeholder="Contraseña inicial" className={input} />
-            <SubmitButton>Crear</SubmitButton>
-          </form>
-          <p className="mt-2 text-xs text-muted">
-            Comparte el usuario y la contraseña con la vivienda. Podrán cambiar la contraseña en &quot;Mi cuenta&quot;.
+          <h2 className="mb-1 text-lg font-extrabold">Añadir viviendas</h2>
+          <p className="mb-3 text-sm text-muted">
+            Solo las viviendas que añadas aquí pueden registrarse. Cada una puede tener una única cuenta.
           </p>
+          <ImportForm />
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Viviendas ({users.filter((u) => !u.is_admin).length})</h2>
-          <ul className="divide-y divide-stone-100">
-            {users.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div>
-                  <span className="font-medium">{u.display_name}</span>{" "}
-                  <span className="text-sm text-muted">@{u.username}</span>
-                  {u.is_admin && <span className="ml-2 rounded bg-brand-soft px-1.5 py-0.5 text-xs font-semibold text-brand-dark">admin</span>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <form action={resetPasswordAction} className="flex gap-1">
-                    <input type="hidden" name="id" value={u.id} />
-                    <input name="password" required minLength={6} placeholder="Nueva contraseña" className={`${input} w-36`} />
-                    <SubmitButton variant="ghost" className="px-3 py-1.5">
-                      Cambiar
-                    </SubmitButton>
-                  </form>
-                  {u.id !== admin.id && (
-                    <form action={deleteUserAction}>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-lg font-extrabold">Viviendas ({homes.length})</h2>
+            <span className="text-xs text-muted">
+              {homes.filter((u) => u.activated && u.approved).length} activa(s) · {unregistered} sin registrar
+            </span>
+          </div>
+          <PendingLinks count={unregistered} />
+          <ul className="mt-2 divide-y divide-stone-100">
+            {users.map((u) => {
+              const st = statusOf(u);
+              return (
+                <li key={u.id} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-bold">{u.display_name}</span>
+                    <span className="text-sm text-muted">@{u.username}</span>
+                    {u.is_admin ? (
+                      <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">admin</span>
+                    ) : (
+                      <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                    )}
+                    {(u.contact_name || u.email) && (
+                      <span className="w-full truncate text-xs text-muted">
+                        {[u.contact_name, u.email].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-start gap-2">
+                    {!u.is_admin && <InviteButton id={u.id} />}
+                    <form action={resetPasswordAction} className="flex gap-1">
                       <input type="hidden" name="id" value={u.id} />
-                      <SubmitButton variant="danger" className="px-3 py-1.5" confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}>
-                        Borrar
+                      <input name="password" required minLength={6} placeholder="Nueva contraseña" className={`${input} w-40`} />
+                      <SubmitButton variant="ghost" className="px-3 py-1.5">
+                        Poner
                       </SubmitButton>
                     </form>
-                  )}
-                </div>
-              </li>
-            ))}
+                    {u.id !== admin.id && (
+                      <form action={deleteUserAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <SubmitButton variant="danger" className="px-3 py-1.5" confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}>
+                          Borrar
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
@@ -88,8 +163,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             <ul className="divide-y divide-stone-100">
               {future.map((b) => (
                 <li key={b.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/?d=${b.day}`} className="text-sm hover:underline">
-                    <span className="inline-block first-letter:uppercase">{formatDay(b.day, { weekday: "short", day: "numeric", month: "short" })}</span>{" "}
+                  <Link href={`/reservar?d=${b.day}`} className="text-sm hover:underline">
+                    <span className="inline-block first-letter:uppercase">
+                      {formatDay(b.day, { weekday: "short", day: "numeric", month: "short" })}
+                    </span>{" "}
                     · {hh(b.hour)}–{hh(b.hour + 1)} · <strong>{b.display_name}</strong>
                   </Link>
                   <form action={cancelAction}>
@@ -107,7 +184,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         <section className={card}>
           <h2 className="mb-3 text-lg font-extrabold">Horario de la pista</h2>
-          <form action={saveSettingsAction} className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:items-end">
+          <form action={saveSettingsAction} className="grid grid-cols-2 gap-3">
             {(
               [
                 ["open_hour", "Abre"],
@@ -127,9 +204,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 </select>
               </label>
             ))}
-            <SubmitButton>Guardar</SubmitButton>
+            <SubmitButton className="col-span-2 rounded-full">Guardar horario</SubmitButton>
           </form>
-          <p className="mt-2 text-xs text-muted">Para quitar la franja de comida, pon la misma hora en &quot;desde&quot; y &quot;hasta&quot;.</p>
+          <p className="mt-2 text-xs text-muted">Para quitar la franja de comida, pon la misma hora en «desde» y «hasta».</p>
         </section>
       </div>
     </Screen>

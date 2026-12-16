@@ -57,6 +57,13 @@ create table if not exists settings (
   key text primary key,
   value text not null
 );
+alter table users add column if not exists email text;
+alter table users add column if not exists activated boolean not null default true;
+alter table users add column if not exists invite_hash text;
+alter table users add column if not exists invite_expires timestamptz;
+alter table users add column if not exists approved boolean not null default true;
+alter table users add column if not exists contact_name text;
+alter table users add column if not exists registered_at timestamptz;
 insert into settings (key, value) values
   ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16')
 on conflict (key) do nothing;

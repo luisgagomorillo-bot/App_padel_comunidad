@@ -23,8 +23,9 @@ function back(path: string, params: Record<string, string>): never {
 /* ---------- Sesión ---------- */
 
 export async function loginAction(f: FormData) {
-  const ok = await doLogin(str(f, "username"), String(f.get("password") ?? ""));
-  if (!ok) {
+  const res = await doLogin(str(f, "username"), String(f.get("password") ?? ""));
+  if (res === "pending") back("/login", { e: "pendiente" });
+  if (res === "bad") {
     await new Promise((r) => setTimeout(r, 700)); // frena intentos de fuerza bruta
     back("/login", { e: "credenciales" });
   }
@@ -118,7 +119,10 @@ export async function resetPasswordAction(f: FormData) {
   const id = Number(str(f, "id"));
   const password = String(f.get("password") ?? "");
   if (password.length < 6) back("/admin", { e: "corta" });
-  await query("update users set password_hash = $1 where id = $2", [await hashPassword(password), id]);
+  await query(
+    "update users set password_hash = $1, activated = true, approved = true, invite_hash = null where id = $2",
+    [await hashPassword(password), id],
+  );
   await query("delete from sessions where user_id = $1", [id]);
   back("/admin", { ok: "clave" });
 }
