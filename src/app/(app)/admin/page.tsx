@@ -5,7 +5,8 @@ import { query } from "@/lib/db";
 import { getSettings, nowMadrid, formatDay, hh, isPast } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
 import { resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
-import { approveAction, rejectAction } from "./actions";
+import { approveAction, rejectAction, bulkDeleteAction } from "./actions";
+import { BulkBar, RowCheck } from "./bulk";
 import { ImportForm, InviteButton, PendingLinks } from "./links";
 import { Screen } from "../../chrome";
 import { SubmitButton } from "../../ui";
@@ -112,12 +113,16 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             </span>
           </div>
           <PendingLinks count={unregistered} />
+          <div className="mt-2">
+            <BulkBar action={bulkDeleteAction} />
+          </div>
           <ul className="mt-2 divide-y divide-stone-100">
             {users.map((u) => {
               const st = statusOf(u);
               return (
                 <li key={u.id} className="space-y-2 py-3">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {!u.is_admin && <RowCheck id={u.id} label={u.display_name} />}
                     <span className="font-bold">{u.display_name}</span>
                     <span className="text-sm text-muted">@{u.username}</span>
                     {u.is_admin ? (

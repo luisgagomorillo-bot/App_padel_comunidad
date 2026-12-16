@@ -29,6 +29,7 @@ export const OKS: Record<string, string> = {
   creado: "Vivienda dada de alta.",
   clave: "Contraseña restablecida.",
   borrado: "Vivienda eliminada (y sus reservas).",
+  borradas: "Viviendas marcadas eliminadas.",
   horario: "Horario guardado.",
   aprobado: "Vivienda aprobada. Ya puede entrar y reservar.",
   rechazado: "Solicitud rechazada. La vivienda vuelve a estar libre para registrarse.",

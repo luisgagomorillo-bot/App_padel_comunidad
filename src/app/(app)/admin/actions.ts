@@ -107,3 +107,13 @@ export async function rejectAction(f: FormData) {
   await query("delete from sessions where user_id = $1", [id]);
   done({ ok: "rechazado" });
 }
+
+/** Borra de golpe las viviendas marcadas (nunca la cuenta de administración). */
+export async function bulkDeleteAction(f: FormData) {
+  await requireAdmin();
+  const ids = f.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (ids.length > 0) {
+    await query("delete from users where id = any($1::int[]) and not is_admin", [ids]);
+  }
+  done({ ok: "borradas" });
+}
