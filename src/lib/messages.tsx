@@ -35,8 +35,8 @@ export function Flash({ e, ok }: { e?: string; ok?: string }) {
   return (
     <div
       role="status"
-      className={`rounded-xl px-4 py-3 text-sm font-medium ${
-        err ? "bg-red-50 text-red-800 ring-1 ring-red-200" : "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+      className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
+        err ? "bg-red-50 text-red-700" : "bg-brand-soft text-brand-dark"
       }`}
     >
       {err || good}

@@ -1,0 +1,34 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { House, CalendarDays, CircleUserRound, ShieldCheck } from "lucide-react";
+
+export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
+  const path = usePathname();
+  const items = [
+    { href: "/", label: "Inicio", Icon: House, active: path === "/" },
+    { href: "/reservar", label: "Reservar", Icon: CalendarDays, active: path.startsWith("/reservar") },
+    { href: "/perfil", label: "Perfil", Icon: CircleUserRound, active: path.startsWith("/perfil") },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck, active: path.startsWith("/admin") }] : []),
+  ];
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex w-full max-w-md items-center justify-around rounded-full border border-white/60 bg-white/85 p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+        {items.map(({ href, label, Icon, active }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[12px] font-semibold transition ${
+              active ? "bg-stone-100 text-brand" : "text-ink"
+            }`}
+          >
+            <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} fill={active ? "currentColor" : "none"} fillOpacity={active ? 0.15 : 0} />
+            {label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}

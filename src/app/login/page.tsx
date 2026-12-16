@@ -3,49 +3,41 @@ import { currentUser } from "@/lib/auth";
 import { loginAction } from "../actions";
 import { Flash } from "@/lib/messages";
 import { SubmitButton } from "../ui";
+import { Logo } from "../chrome";
+
+const input =
+  "mt-1.5 w-full rounded-xl bg-surface px-4 py-3.5 text-[16px] outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await currentUser()) redirect("/");
   const { e } = (await searchParams) as { e?: string };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
-      <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-emerald-900 text-2xl text-lime-300 shadow-lg">
-          ●
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">Pista de pádel</h1>
-        <p className="mt-1 text-sm text-stone-600">Reservas para vecinos de la comunidad</p>
-      </div>
-
-      <form action={loginAction} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
-        <Flash e={e} />
-        <label className="block">
-          <span className="text-sm font-medium">Vivienda / usuario</span>
-          <input
-            name="username"
-            required
-            autoComplete="username"
-            autoCapitalize="none"
-            placeholder="p. ej. 3B"
-            className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2.5 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
-          />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Contraseña</span>
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2.5 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
-          />
-        </label>
-        <SubmitButton className="w-full">Entrar</SubmitButton>
-      </form>
-      <p className="mt-6 text-center text-xs text-stone-500">
-        ¿No tienes acceso? Pídeselo a la administración de la comunidad.
-      </p>
-    </main>
+    <div className="flex min-h-dvh flex-col bg-brand">
+      <header className="px-6 pb-14 pt-[max(3.5rem,env(safe-area-inset-top))]">
+        <Logo />
+        <p className="mt-6 text-[28px] font-extrabold leading-tight text-white">
+          Reserva la pista
+          <br />
+          de tu comunidad
+        </p>
+      </header>
+      <main className="-mt-6 flex-1 rounded-t-[28px] bg-white px-6 pb-10 pt-8">
+        <form action={loginAction} className="mx-auto max-w-sm space-y-4">
+          <h1 className="text-[22px] font-extrabold tracking-tight">Entrar</h1>
+          <Flash e={e} />
+          <label className="block">
+            <span className="text-sm font-semibold">Vivienda / usuario</span>
+            <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="p. ej. 3B" className={input} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">Contraseña</span>
+            <input name="password" type="password" required autoComplete="current-password" className={input} />
+          </label>
+          <SubmitButton className="w-full rounded-full py-3.5 text-base">Entrar</SubmitButton>
+          <p className="pt-2 text-center text-sm text-muted">¿No tienes acceso? Pídeselo a la administración de la comunidad.</p>
+        </form>
+      </main>
+    </div>
   );
 }

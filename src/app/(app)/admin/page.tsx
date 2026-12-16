@@ -3,13 +3,13 @@ import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { getSettings, nowMadrid, formatDay, hh, isPast } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
-import { createUserAction, resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../actions";
-import { Header } from "../header";
-import { SubmitButton } from "../ui";
+import { createUserAction, resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
+import { Screen } from "../../chrome";
+import { SubmitButton } from "../../ui";
 
 const input =
-  "w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20";
-const card = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200";
+  "w-full rounded-xl bg-surface px-3 py-2.5 text-sm outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand";
+const card = "rounded-2xl bg-white p-5";
 
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
@@ -31,34 +31,32 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const future = upcoming.filter((b) => !isPast(b.day, b.hour));
 
   return (
-    <>
-      <Header user={admin} />
-      <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
-        <h1 className="text-xl font-bold">Administración</h1>
+    <Screen title="Administración" sheetClass="bg-surface">
+      <div className="space-y-5">
         <Flash e={e} ok={ok} />
 
         <section className={card}>
-          <h2 className="mb-3 font-semibold">Dar de alta una vivienda</h2>
-          <form action={createUserAction} className="grid gap-3 sm:grid-cols-4">
+          <h2 className="mb-3 text-lg font-extrabold">Dar de alta una vivienda</h2>
+          <form action={createUserAction} className="grid gap-3">
             <input name="username" required placeholder="Usuario (p. ej. 3B)" className={input} />
             <input name="display_name" placeholder="Nombre visible (p. ej. 3º B)" className={input} />
             <input name="password" required minLength={6} placeholder="Contraseña inicial" className={input} />
             <SubmitButton>Crear</SubmitButton>
           </form>
-          <p className="mt-2 text-xs text-stone-500">
+          <p className="mt-2 text-xs text-muted">
             Comparte el usuario y la contraseña con la vivienda. Podrán cambiar la contraseña en &quot;Mi cuenta&quot;.
           </p>
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 font-semibold">Viviendas ({users.filter((u) => !u.is_admin).length})</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Viviendas ({users.filter((u) => !u.is_admin).length})</h2>
           <ul className="divide-y divide-stone-100">
             {users.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div>
                   <span className="font-medium">{u.display_name}</span>{" "}
-                  <span className="text-sm text-stone-500">@{u.username}</span>
-                  {u.is_admin && <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">admin</span>}
+                  <span className="text-sm text-muted">@{u.username}</span>
+                  {u.is_admin && <span className="ml-2 rounded bg-brand-soft px-1.5 py-0.5 text-xs font-semibold text-brand-dark">admin</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   <form action={resetPasswordAction} className="flex gap-1">
@@ -83,9 +81,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 font-semibold">Próximas reservas</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Próximas reservas</h2>
           {future.length === 0 ? (
-            <p className="text-sm text-stone-500">No hay reservas.</p>
+            <p className="text-sm text-muted">No hay reservas.</p>
           ) : (
             <ul className="divide-y divide-stone-100">
               {future.map((b) => (
@@ -108,7 +106,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 font-semibold">Horario de la pista</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Horario de la pista</h2>
           <form action={saveSettingsAction} className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:items-end">
             {(
               [
@@ -131,9 +129,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             ))}
             <SubmitButton>Guardar</SubmitButton>
           </form>
-          <p className="mt-2 text-xs text-stone-500">Para quitar la franja de comida, pon la misma hora en &quot;desde&quot; y &quot;hasta&quot;.</p>
+          <p className="mt-2 text-xs text-muted">Para quitar la franja de comida, pon la misma hora en &quot;desde&quot; y &quot;hasta&quot;.</p>
         </section>
-      </main>
-    </>
+      </div>
+    </Screen>
   );
 }

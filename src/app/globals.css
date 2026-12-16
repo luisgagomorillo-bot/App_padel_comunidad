@@ -1,8 +1,23 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
+}
+
+@theme {
+  --color-brand: #0d6b5c;
+  --color-brand-dark: #08483e;
+  --color-brand-soft: #d9f1ea;
+  --color-accent: #ff7a59;
+  --color-accent-soft: #ffe6dd;
+  --color-ink: #122023;
+  --color-muted: #5f6b6e;
+  --color-surface: #f3f5f6;
 }
 
 :root { color-scheme: light; }
-body { background: #f4f6f3; color: #14211b; }
+body { background: var(--color-surface); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+
+/* scroll horizontal sin barra (selector de días) */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

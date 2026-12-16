@@ -41,11 +41,11 @@ export async function changePasswordAction(f: FormData) {
   const current = String(f.get("current") ?? "");
   const next = String(f.get("next") ?? "");
   const [row] = await query<{ password_hash: string }>("select password_hash from users where id = $1", [user.id]);
-  if (!row || !(await checkPassword(current, row.password_hash))) back("/cuenta", { e: "actual" });
-  if (next.length < 6) back("/cuenta", { e: "corta" });
-  if (next !== String(f.get("confirm") ?? "")) back("/cuenta", { e: "distintas" });
+  if (!row || !(await checkPassword(current, row.password_hash))) back("/perfil/contrasena", { e: "actual" });
+  if (next.length < 6) back("/perfil/contrasena", { e: "corta" });
+  if (next !== String(f.get("confirm") ?? "")) back("/perfil/contrasena", { e: "distintas" });
   await query("update users set password_hash = $1 where id = $2", [await hashPassword(next), user.id]);
-  back("/cuenta", { ok: "1" });
+  back("/perfil/contrasena", { ok: "1" });
 }
 
 /* ---------- Reservas ---------- */
@@ -54,22 +54,22 @@ export async function bookAction(f: FormData) {
   const user = await requireUser();
   const day = str(f, "day");
   const hour = Number(str(f, "hour"));
-  if (!isValidDay(day) || !Number.isInteger(hour)) back("/", { e: "invalida" });
+  if (!isValidDay(day) || !Number.isInteger(hour)) back("/reservar", { e: "invalida" });
 
   const s = await getSettings();
-  if (hour < s.open_hour || hour >= s.close_hour) back("/", { d: day, e: "horario" });
-  if (isLunch(hour, s)) back("/", { d: day, e: "comida" });
-  if (isPast(day, hour)) back("/", { d: day, e: "pasada" });
+  if (hour < s.open_hour || hour >= s.close_hour) back("/reservar", { d: day, e: "horario" });
+  if (isLunch(hour, s)) back("/reservar", { d: day, e: "comida" });
+  if (isPast(day, hour)) back("/reservar", { d: day, e: "pasada" });
 
   try {
     await query("insert into bookings (user_id, day, hour) values ($1, $2, $3)", [user.id, day, hour]);
   } catch (e) {
-    if (isUniqueViolation(e, "one_per_day")) back("/", { d: day, e: "yatienes" });
-    if (isUniqueViolation(e)) back("/", { d: day, e: "ocupada" });
+    if (isUniqueViolation(e, "one_per_day")) back("/reservar", { d: day, e: "yatienes" });
+    if (isUniqueViolation(e)) back("/reservar", { d: day, e: "ocupada" });
     throw e;
   }
-  revalidatePath("/");
-  back("/", { d: day, ok: "reservada" });
+  revalidatePath("/", "layout");
+  back("/reservar", { d: day, ok: "reservada" });
 }
 
 export async function cancelAction(f: FormData) {
@@ -80,13 +80,15 @@ export async function cancelAction(f: FormData) {
     "select user_id, day::text as day, hour from bookings where id = $1",
     [id],
   );
-  if (!b) back("/", { d: day, e: "noexiste" });
-  if (b.user_id !== user.id && !user.is_admin) back("/", { d: day, e: "noestuya" });
-  if (isPast(b.day, b.hour) && !user.is_admin) back("/", { d: day, e: "yaempezada" });
+  const from = str(f, "from");
+  const to = from === "admin" ? "/admin" : from === "perfil" ? "/perfil/reservas" : from === "reservar" ? "/reservar" : "/";
+  const keepDay = (p: Record<string, string>) => (to === "/reservar" && day ? { d: day, ...p } : p);
+  if (!b) back(to, keepDay({ e: "noexiste" }));
+  if (b.user_id !== user.id && !user.is_admin) back(to, keepDay({ e: "noestuya" }));
+  if (isPast(b.day, b.hour) && !user.is_admin) back(to, keepDay({ e: "yaempezada" }));
   await query("delete from bookings where id = $1", [id]);
-  revalidatePath("/");
-  const to = str(f, "from") === "admin" ? "/admin" : "/";
-  back(to, { d: b.day, ok: "cancelada" });
+  revalidatePath("/", "layout");
+  back(to, keepDay({ ok: "cancelada" }));
 }
 
 /* ---------- Administración ---------- */
