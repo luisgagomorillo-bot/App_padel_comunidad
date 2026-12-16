@@ -1,15 +1,34 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Marca de la app: pelota estilizada + nombre. */
+/** Marca de la app: pala de Pádel Mahonia + nombre. */
+export function PaddleMark({ className = "size-9" }: { className?: string }) {
+  return (
+    <svg viewBox="16 6 72 88" className={className} aria-hidden>
+      <path
+        d="M23 89 L28.5 33 C30 19 39 11 52 11 L63 11 C77 11 84 21 83 33 C81.5 51 66 61 47 69 C40 72 35 78 30 85 C28.5 88 26 89 23 89 Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4.5"
+        strokeLinejoin="round"
+      />
+      <g fill="currentColor">
+        {[[53, 27], [61.5, 27], [70, 27], [49, 35.5], [57.5, 35.5], [66, 35.5], [74.5, 35.5], [53, 44], [61.5, 44], [70, 44]].map(([cx, cy]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.6" />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <circle cx="16" cy="16" r="15" fill="#ff7a59" />
-        <path d="M5 9c6 3 8 9 6 18M27 23c-6-3-8-9-6-18" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-      <span className="text-[22px] font-extrabold tracking-[0.18em] text-white">PÁDEL</span>
+    <span className={`flex items-center gap-3 text-[#ede6d8] ${className}`}>
+      <PaddleMark />
+      <span className="leading-none">
+        <span className="block text-[11px] font-medium tracking-[0.42em]">PÁDEL</span>
+        <span className="mt-1 block text-[21px] font-medium tracking-[0.2em]">MAHONIA</span>
+      </span>
     </span>
   );
 }

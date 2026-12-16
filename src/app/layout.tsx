@@ -5,10 +5,10 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Pádel · Reservas de la comunidad",
-  description: "Reserva de la pista de pádel para vecinos de la comunidad",
+  title: "Pádel Mahonia · Reservas",
+  description: "Reserva de la pista de pádel de la comunidad Mahonia",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Pádel", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Pádel Mahonia", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

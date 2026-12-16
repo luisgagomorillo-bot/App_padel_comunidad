@@ -112,12 +112,12 @@ function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
     ? [
         { Icon: Share, text: <>Pulsa el botón <b>Compartir</b> de Safari (el cuadrado con la flecha hacia arriba, abajo o arriba de la pantalla).</> },
         { Icon: SquarePlus, text: <>Desliza hacia abajo y elige <b>Añadir a pantalla de inicio</b>.</> },
-        { Icon: Download, text: <>Pulsa <b>Añadir</b>. Ya tendrás el icono de Pádel con el resto de tus apps.</> },
+        { Icon: Download, text: <>Pulsa <b>Añadir</b>. Ya tendrás el icono de Pádel Mahonia con el resto de tus apps.</> },
       ]
     : [
         { Icon: EllipsisVertical, text: <>Abre el menú del navegador (los <b>tres puntos ⋮</b>, arriba a la derecha).</> },
         { Icon: SquarePlus, text: <>Pulsa <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</> },
-        { Icon: Download, text: <>Confirma con <b>Instalar</b>. Ya tendrás el icono de Pádel con el resto de tus apps.</> },
+        { Icon: Download, text: <>Confirma con <b>Instalar</b>. Ya tendrás el icono de Pádel Mahonia con el resto de tus apps.</> },
       ];
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>

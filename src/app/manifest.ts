@@ -2,11 +2,11 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pádel · Reservas de la comunidad",
-    short_name: "Pádel",
+    name: "Pádel Mahonia",
+    short_name: "Pádel Mahonia",
     id: "/",
     scope: "/",
-    description: "Reserva de la pista de pádel de la comunidad",
+    description: "Reserva de la pista de pádel de la comunidad Mahonia",
     orientation: "portrait",
     start_url: "/",
     display: "standalone",
