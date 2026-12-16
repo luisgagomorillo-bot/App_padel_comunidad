@@ -6,7 +6,7 @@ export const TZ = "Europe/Madrid";
 /** max_ahead: horas máximas de antelación para reservar (0 = sin límite). */
 export type Settings = { open_hour: number; close_hour: number; lunch_start: number; lunch_end: number; max_ahead: number };
 
-export const AHEAD_OPTIONS = [24, 48, 72, 96, 168, 0] as const;
+export const AHEAD_OPTIONS = [24, 48, 72, 96, 168] as const;
 export function aheadLabel(h: number) {
   if (h === 0) return "Sin límite";
   if (h === 168) return "1 semana";
@@ -21,7 +21,7 @@ export async function getSettings(): Promise<Settings> {
     close_hour: m.close_hour ?? 22,
     lunch_start: m.lunch_start ?? 14,
     lunch_end: m.lunch_end ?? 16,
-    max_ahead: m.max_ahead ?? 48,
+    max_ahead: m.max_ahead ?? 168,
   };
 }
 
