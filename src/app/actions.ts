@@ -11,7 +11,7 @@ import {
   hashPassword,
   checkPassword,
 } from "@/lib/auth";
-import { getSettings, isValidDay, isPast, isLunch } from "@/lib/schedule";
+import { getSettings, isValidDay, isPast, isLunch, isTooFar, AHEAD_OPTIONS } from "@/lib/schedule";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -61,6 +61,7 @@ export async function bookAction(f: FormData) {
   if (hour < s.open_hour || hour >= s.close_hour) back("/reservar", { d: day, e: "horario" });
   if (isLunch(hour, s)) back("/reservar", { d: day, e: "comida" });
   if (isPast(day, hour)) back("/reservar", { d: day, e: "pasada" });
+  if (isTooFar(day, hour, s)) back("/reservar", { d: day, e: "antelacion" });
 
   try {
     await query("insert into bookings (user_id, day, hour) values ($1, $2, $3)", [user.id, day, hour]);
@@ -145,8 +146,13 @@ export async function saveSettingsAction(f: FormData) {
   };
   const okRange = Object.values(v).every((n) => Number.isInteger(n) && n >= 0 && n <= 24);
   if (!okRange || v.open_hour >= v.close_hour || v.lunch_start > v.lunch_end) back("/admin", { e: "horario" });
-  for (const [k, val] of Object.entries(v)) {
-    await query("update settings set value = $1 where key = $2", [String(val), k]);
+  const ahead = Number(str(f, "max_ahead"));
+  if (!(AHEAD_OPTIONS as readonly number[]).includes(ahead)) back("/admin", { e: "horario" });
+  for (const [k, val] of Object.entries({ ...v, max_ahead: ahead })) {
+    await query(
+      "insert into settings (key, value) values ($2, $1) on conflict (key) do update set value = excluded.value",
+      [String(val), k],
+    );
   }
   revalidatePath("/");
   back("/admin", { ok: "horario" });

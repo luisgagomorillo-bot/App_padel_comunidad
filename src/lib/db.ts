@@ -66,7 +66,7 @@ alter table users add column if not exists contact_name text;
 alter table users add column if not exists registered_at timestamptz;
 create unique index if not exists users_username_lower on users (lower(username));
 insert into settings (key, value) values
-  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16')
+  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '48')
 on conflict (key) do nothing;
 `;
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { UserCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { getSettings, nowMadrid, formatDay, hh, isPast } from "@/lib/schedule";
+import { getSettings, nowMadrid, formatDay, hh, isPast, AHEAD_OPTIONS, aheadLabel } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
 import { resetPasswordAction, deleteUserAction, saveSettingsAction, cancelAction } from "../../actions";
 import { approveAction, rejectAction, bulkDeleteAction } from "./actions";
@@ -188,7 +188,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Horario de la pista</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Horario y reservas</h2>
           <form action={saveSettingsAction} className="grid grid-cols-2 gap-3">
             {(
               [
@@ -209,7 +209,17 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 </select>
               </label>
             ))}
-            <SubmitButton className="col-span-2 rounded-full">Guardar horario</SubmitButton>
+            <label className="col-span-2 block text-sm">
+              <span className="font-medium">Antelación máxima para reservar</span>
+              <select name="max_ahead" defaultValue={settings.max_ahead} className={`${input} mt-1`}>
+                {AHEAD_OPTIONS.map((h) => (
+                  <option key={h} value={h}>
+                    {aheadLabel(h)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SubmitButton className="col-span-2 rounded-full">Guardar</SubmitButton>
           </form>
           <p className="mt-2 text-xs text-muted">Para quitar la franja de comida, pon la misma hora en «desde» y «hasta».</p>
         </section>

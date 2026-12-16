@@ -9,6 +9,7 @@ export const ERRORS: Record<string, string> = {
   horario: "Esa hora está fuera del horario de la pista.",
   comida: "En la franja de la comida no se puede reservar.",
   pasada: "Esa hora ya ha pasado.",
+  antelacion: "Todavía no se puede reservar esa hora: estás fuera de la antelación permitida.",
   yatienes: "Tu vivienda ya tiene una reserva ese día. Solo se permite 1 hora por día.",
   ocupada: "Vaya, alguien acaba de reservar esa hora.",
   noexiste: "Esa reserva ya no existe.",

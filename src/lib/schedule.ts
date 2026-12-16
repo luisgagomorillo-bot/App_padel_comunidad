@@ -3,7 +3,15 @@ import { query } from "./db";
 
 export const TZ = "Europe/Madrid";
 
-export type Settings = { open_hour: number; close_hour: number; lunch_start: number; lunch_end: number };
+/** max_ahead: horas máximas de antelación para reservar (0 = sin límite). */
+export type Settings = { open_hour: number; close_hour: number; lunch_start: number; lunch_end: number; max_ahead: number };
+
+export const AHEAD_OPTIONS = [24, 48, 72, 96, 168, 0] as const;
+export function aheadLabel(h: number) {
+  if (h === 0) return "Sin límite";
+  if (h === 168) return "1 semana";
+  return `${h} horas`;
+}
 
 export async function getSettings(): Promise<Settings> {
   const rows = await query<{ key: string; value: string }>("select key, value from settings");
@@ -13,6 +21,7 @@ export async function getSettings(): Promise<Settings> {
     close_hour: m.close_hour ?? 22,
     lunch_start: m.lunch_start ?? 14,
     lunch_end: m.lunch_end ?? 16,
+    max_ahead: m.max_ahead ?? 48,
   };
 }
 
@@ -65,4 +74,30 @@ export function hours(s: Settings): number[] {
   const out: number[] = [];
   for (let h = s.open_hour; h < s.close_hour; h++) out.push(h);
   return out;
+}
+
+/** Horas desde la hora en curso hasta el inicio de la franja. */
+export function hoursAhead(day: string, hour: number) {
+  const now = nowMadrid();
+  const days = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${now.day}T12:00:00Z`)) / 86_400_000);
+  return days * 24 + hour - now.hour;
+}
+
+/** ¿Está la franja más allá de la antelación permitida? */
+export function isTooFar(day: string, hour: number, s: Settings) {
+  return s.max_ahead > 0 && hoursAhead(day, hour) > s.max_ahead;
+}
+
+/** Último día en el que hay alguna franja reservable (null = sin límite). */
+export function lastBookableDay(s: Settings): string | null {
+  if (s.max_ahead === 0) return null;
+  const now = nowMadrid();
+  return addDays(now.day, Math.floor((now.hour + s.max_ahead) / 24));
+}
+
+/** Cuándo se abre una franja: su inicio menos la antelación máxima. */
+export function opensAt(day: string, hour: number, s: Settings) {
+  const t = hour - s.max_ahead;
+  const off = Math.floor(t / 24);
+  return { day: addDays(day, off), hour: t - off * 24 };
 }

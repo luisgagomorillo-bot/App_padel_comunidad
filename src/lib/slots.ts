@@ -1,12 +1,13 @@
 import "server-only";
 import { query } from "./db";
-import { getSettings, hours, isLunch, isPast, type Settings } from "./schedule";
+import { getSettings, hours, isLunch, isPast, isTooFar, opensAt, type Settings } from "./schedule";
 import type { User } from "./auth";
 
 export type Slot =
   | { hour: number; state: "free" }
   | { hour: number; state: "lunch" }
   | { hour: number; state: "past" }
+  | { hour: number; state: "later"; opens: { day: string; hour: number } } // aún fuera de la antelación permitida
   | { hour: number; state: "blocked" } // libre, pero la vivienda ya tiene su hora ese día
   | { hour: number; state: "mine"; id: number; started: boolean }
   | { hour: number; state: "taken"; id: number; who: string };
@@ -30,6 +31,7 @@ export async function getDaySlots(day: string, user: User): Promise<{ settings: 
     if (b) return { hour, state: "taken", id: b.id, who: b.display_name };
     if (isPast(day, hour)) return { hour, state: "past" };
     if (hasMine) return { hour, state: "blocked" };
+    if (isTooFar(day, hour, settings)) return { hour, state: "later", opens: opensAt(day, hour, settings) };
     return { hour, state: "free" };
   });
   return { settings, slots };
