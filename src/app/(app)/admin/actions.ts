@@ -2,9 +2,11 @@
 
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireAdmin, hashPassword } from "@/lib/auth";
 import { query, isUniqueViolation } from "@/lib/db";
 import { createInvite, type Invite } from "@/lib/invites";
+import { monthLines } from "@/lib/ledger";
 
 export type ImportState = {
   created: Invite[];
@@ -139,4 +141,35 @@ export async function bulkDeleteAction(f: FormData) {
     );
   }
   done({ ok: "borradas" });
+}
+
+/** Marca como pagado lo disfrutado por una vivienda en un mes (si luego disfruta más, queda pendiente la diferencia). */
+export async function markPaidAction(f: FormData) {
+  await requireAdmin();
+  const id = Number(f.get("id"));
+  const month = String(f.get("month") ?? "");
+  if (!Number.isInteger(id) || !/^\d{4}-\d{2}$/.test(month))
+    redirect("/admin/cuentas");
+  const line = (await monthLines(id)).find((l) => l.month === month);
+  const cents = line?.used ?? 0;
+  await query(
+    `insert into payments (user_id, month, cents) values ($1, $2, $3)
+     on conflict (user_id, month) do update set cents = excluded.cents, paid_at = now()`,
+    [id, month, cents],
+  );
+  revalidatePath("/", "layout");
+  redirect(`/admin/cuentas/${id}?ok=pagado`);
+}
+
+/** Deshace el pago de un mes. */
+export async function unmarkPaidAction(f: FormData) {
+  await requireAdmin();
+  const id = Number(f.get("id"));
+  const month = String(f.get("month") ?? "");
+  await query("delete from payments where user_id = $1 and month = $2", [
+    id,
+    month,
+  ]);
+  revalidatePath("/", "layout");
+  redirect(`/admin/cuentas/${id}?ok=despagado`);
 }

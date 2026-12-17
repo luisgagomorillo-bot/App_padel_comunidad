@@ -83,6 +83,14 @@ create unique index if not exists bookings_slot_unique2 on bookings (day, start_
 create index if not exists bookings_group on bookings (group_id);
 create index if not exists bookings_user_day on bookings (user_id, day);
 create sequence if not exists booking_group_seq;
+create table if not exists payments (
+  id serial primary key,
+  user_id integer not null references users(id) on delete cascade,
+  month text not null,
+  cents integer not null,
+  paid_at timestamptz not null default now(),
+  constraint payments_user_month unique (user_id, month)
+);
 create table if not exists room_bookings (
   id serial primary key,
   user_id integer not null references users(id) on delete cascade,

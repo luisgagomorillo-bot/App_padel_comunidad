@@ -39,6 +39,8 @@ export const ERRORS: Record<string, string> = {
 };
 
 export const OKS: Record<string, string> = {
+  pagado: "Mes marcado como pagado.",
+  despagado: "Pago deshecho: el mes vuelve a quedar pendiente.",
   salareservada:
     "¡Sala reservada! Se cobrará en el recibo mensual de la comunidad.",
   reservada: "¡Reserva hecha! Se cobrará en el recibo mensual de la comunidad.",

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { UserCheck, Receipt, ChevronRight } from "lucide-react";
+import { UserCheck, Receipt, ChevronRight, Wallet } from "lucide-react";
+import { monthLines, sumAccount } from "@/lib/ledger";
 import { currentMonth, monthLabel, monthSummary } from "@/lib/billing";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
@@ -82,6 +83,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     ),
     monthSummary(month),
   ]);
+  const owedTotal = sumAccount(await monthLines()).owed;
   const roomNext = await query<{ id: number; day: string; who: string }>(
     `select r.id, r.day::text as day, u.display_name as who
        from room_bookings r join users u on u.id = r.user_id
@@ -220,6 +222,27 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             })}
           </ul>
         </section>
+
+        <Link
+          href="/admin/cuentas"
+          className={`${card} flex items-center gap-4`}
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+            <Wallet className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold">
+              Cuentas de las viviendas
+            </span>
+            <span className="block text-sm text-muted">
+              Acumulado e historial · pendiente de cobro{" "}
+              <strong className={owedTotal > 0 ? "text-red-600" : "text-ink"}>
+                {euros(owedTotal)}
+              </strong>
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-ink" />
+        </Link>
 
         <Link
           href="/admin/cobros"
