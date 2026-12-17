@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck } from "lucide-react";
 // Mensajes que se muestran tras una acción (se pasan por la URL como código, nunca como texto libre).
 export const ERRORS: Record<string, string> = {
   credenciales: "Usuario o contraseña incorrectos.",
@@ -65,14 +66,16 @@ export function Flash({ e, ok }: { e?: string; ok?: string }) {
   const err = e && ERRORS[e];
   const good = ok && OKS[ok];
   if (!err && !good) return null;
+  const Icon = err ? CircleAlert : CircleCheck;
   return (
     <div
       role="status"
-      className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
-        err ? "bg-red-50 text-red-700" : "bg-brand-soft text-brand-dark"
+      className={`animate-pop flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold ${
+        err ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"
       }`}
     >
-      {err || good}
+      <Icon className="mt-px size-5 shrink-0" />
+      <span>{err || good}</span>
     </div>
   );
 }

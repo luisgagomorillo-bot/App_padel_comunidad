@@ -105,7 +105,7 @@ export function InstallCard() {
             localStorage.setItem("padel-install-dismissed", "1");
             listeners.forEach((l) => l());
           }}
-          className="self-start rounded-full p-1 text-white/60 hover:text-white"
+          className="-m-2 grid size-11 shrink-0 place-items-center self-start rounded-full text-white/60 hover:text-white"
         >
           <X className="size-5" />
         </button>

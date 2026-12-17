@@ -180,7 +180,13 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
             calendario para reservar la sala.
           </p>
         ) : (
-          <div className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+          <div
+            className={`rounded-2xl bg-white p-5 ring-1 ring-stone-200 ${
+              sp.ok === "salareservada" || sp.ok === "reservadapara"
+                ? "animate-confirm"
+                : ""
+            }`}
+          >
             <p className="text-[19px] font-extrabold first-letter:uppercase">
               {formatDay(sel)}
             </p>

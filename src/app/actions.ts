@@ -111,14 +111,17 @@ export async function bookAction(f: FormData) {
   if (used + n > s.max_slots)
     back("/reservar", { ...para, d: day, e: "yatienes" });
 
+  let group = 0;
   try {
     // Todas las franjas en una sola sentencia: o se reservan todas o ninguna (índice único día+franja).
-    await query(
+    const rows = await query<{ group_id: number }>(
       `with g as (select nextval('booking_group_seq')::int as id)
        insert into bookings (user_id, day, hour, start_min, group_id, price_cents)
-       select $1, $2, m / 60, m, g.id, $4 from g, unnest($3::int[]) as m`,
+       select $1, $2, m / 60, m, g.id, $4 from g, unnest($3::int[]) as m
+       returning group_id`,
       [who.id, day, mins, s.slot_price_cents],
     );
+    group = rows[0]?.group_id ?? 0;
   } catch (e) {
     if (isUniqueViolation(e))
       back("/reservar", { ...para, d: day, e: "ocupada" });
@@ -128,6 +131,7 @@ export async function bookAction(f: FormData) {
   back("/reservar", {
     ...para,
     d: day,
+    g: String(group),
     ok: who.id === user.id ? "reservada" : "reservadapara",
   });
 }

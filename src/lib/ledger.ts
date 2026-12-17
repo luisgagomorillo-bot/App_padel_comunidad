@@ -100,7 +100,13 @@ export async function allAccounts() {
     .filter(([id]) => names.has(id))
     .map(([id, ls]) => {
       const u = names.get(id)!;
-      return { id, display_name: u.display_name, username: u.username, ...sumAccount(ls), months: ls };
+      return {
+        id,
+        display_name: u.display_name,
+        username: u.username,
+        ...sumAccount(ls),
+        months: ls,
+      };
     })
     .sort((a, b) => b.owed - a.owed || a.id - b.id);
   return { rows, total: sumAccount(lines) };

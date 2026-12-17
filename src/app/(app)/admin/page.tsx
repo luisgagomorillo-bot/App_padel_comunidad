@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { UserCheck, Receipt, ChevronRight, Wallet } from "lucide-react";
+import {
+  UserCheck,
+  Receipt,
+  ChevronRight,
+  ChevronDown,
+  Wallet,
+} from "lucide-react";
 import { monthLines, sumAccount } from "@/lib/ledger";
 import { currentMonth, monthLabel, monthSummary } from "@/lib/billing";
 import { requireAdmin } from "@/lib/auth";
@@ -60,6 +66,11 @@ const statusOf = (u: Row) =>
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
   const { e, ok } = (await searchParams) as { e?: string; ok?: string };
+  // Las secciones de poco uso van plegadas; se abren solas si el aviso es suyo.
+  const openSettings = e === "horario" || e === "precio" || ok === "horario";
+  const openHomes =
+    ["clave", "borrado", "borradas", "creado"].includes(ok ?? "") ||
+    ["corta", "tuyo", "usuario", "existe"].includes(e ?? "");
   const today = nowMadrid().day;
 
   const month = currentMonth();
@@ -137,91 +148,6 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             </ul>
           </section>
         )}
-
-        <section className={card}>
-          <h2 className="mb-1 text-lg font-extrabold">Añadir viviendas</h2>
-          <p className="mb-3 text-sm text-muted">
-            Solo las viviendas que añadas aquí pueden registrarse. Cada una
-            puede tener una única cuenta.
-          </p>
-          <ImportForm />
-        </section>
-
-        <section className={card}>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-lg font-extrabold">
-              Viviendas ({homes.length})
-            </h2>
-            <span className="text-xs text-muted">
-              {homes.filter((u) => u.activated && u.approved).length} activa(s)
-              · {unregistered} sin registrar
-            </span>
-          </div>
-          <PendingLinks count={unregistered} />
-          <div className="mt-2">
-            <BulkBar action={bulkDeleteAction} />
-          </div>
-          <ul className="mt-2 divide-y divide-stone-100">
-            {users.map((u) => {
-              const st = statusOf(u);
-              return (
-                <li key={u.id} className="space-y-2 py-3">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {!u.is_admin && (
-                      <RowCheck id={u.id} label={u.display_name} />
-                    )}
-                    <span className="font-bold">{u.display_name}</span>
-                    <span className="text-sm text-muted">@{u.username}</span>
-                    {u.is_admin ? (
-                      <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">
-                        admin
-                      </span>
-                    ) : (
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${st.cls}`}
-                      >
-                        {st.label}
-                      </span>
-                    )}
-                    {(u.contact_name || u.email) && (
-                      <span className="w-full truncate text-xs text-muted">
-                        {[u.contact_name, u.email].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-start gap-2">
-                    {!u.is_admin && <InviteButton id={u.id} />}
-                    <form action={resetPasswordAction} className="flex gap-1">
-                      <input type="hidden" name="id" value={u.id} />
-                      <input
-                        name="password"
-                        required
-                        minLength={6}
-                        placeholder="Nueva contraseña"
-                        className={`${input} w-40`}
-                      />
-                      <SubmitButton variant="ghost" className="px-3 py-1.5">
-                        Poner
-                      </SubmitButton>
-                    </form>
-                    {u.id !== admin.id && (
-                      <form action={deleteUserAction}>
-                        <input type="hidden" name="id" value={u.id} />
-                        <SubmitButton
-                          variant="danger"
-                          className="px-3 py-1.5"
-                          confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}
-                        >
-                          Borrar
-                        </SubmitButton>
-                      </form>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
 
         <Link
           href="/admin/cuentas"
@@ -348,8 +274,93 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           )}
         </section>
 
-        <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Ajustes de reservas</h2>
+        <Fold
+          title={`Viviendas (${homes.length})`}
+          hint={`${homes.filter((u) => u.activated && u.approved).length} activa(s) · ${unregistered} sin registrar · invitaciones y contraseñas`}
+          open={openHomes}
+        >
+          <PendingLinks count={unregistered} />
+          <div className="mt-2">
+            <BulkBar action={bulkDeleteAction} />
+          </div>
+          <ul className="mt-2 divide-y divide-stone-100">
+            {users.map((u) => {
+              const st = statusOf(u);
+              return (
+                <li key={u.id} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {!u.is_admin && (
+                      <RowCheck id={u.id} label={u.display_name} />
+                    )}
+                    <span className="font-bold">{u.display_name}</span>
+                    <span className="text-sm text-muted">@{u.username}</span>
+                    {u.is_admin ? (
+                      <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">
+                        admin
+                      </span>
+                    ) : (
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${st.cls}`}
+                      >
+                        {st.label}
+                      </span>
+                    )}
+                    {(u.contact_name || u.email) && (
+                      <span className="w-full truncate text-xs text-muted">
+                        {[u.contact_name, u.email].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-start gap-2">
+                    {!u.is_admin && <InviteButton id={u.id} />}
+                    <form action={resetPasswordAction} className="flex gap-1">
+                      <input type="hidden" name="id" value={u.id} />
+                      <input
+                        name="password"
+                        required
+                        minLength={6}
+                        placeholder="Nueva contraseña"
+                        className={`${input} w-40`}
+                      />
+                      <SubmitButton variant="ghost" className="px-3 py-1.5">
+                        Poner
+                      </SubmitButton>
+                    </form>
+                    {u.id !== admin.id && (
+                      <form action={deleteUserAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <SubmitButton
+                          variant="danger"
+                          className="px-3 py-1.5"
+                          confirm={`¿Eliminar ${u.display_name} y todas sus reservas?`}
+                        >
+                          Borrar
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Fold>
+
+        <Fold
+          title="Añadir viviendas"
+          hint="Importar la lista de viviendas que pueden registrarse"
+        >
+          <p className="mb-3 text-sm text-muted">
+            Solo las viviendas que añadas aquí pueden registrarse. Cada una
+            puede tener una única cuenta.
+          </p>
+          <ImportForm />
+        </Fold>
+
+        <Fold
+          title="Ajustes de reservas"
+          hint="Horario, comida, antelación, máximos y precios"
+          open={openSettings}
+        >
           <form action={saveSettingsAction} className="grid grid-cols-2 gap-3">
             <h3 className="col-span-2 font-extrabold">Pista de pádel</h3>
             {(
@@ -457,8 +468,34 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             Para quitar la franja de comida, pon la misma hora en «desde» y
             «hasta».
           </p>
-        </section>
+        </Fold>
       </div>
     </Screen>
+  );
+}
+
+/** Sección plegable: menos opciones a la vista, se despliega en el mismo sitio. */
+function Fold({
+  title,
+  hint,
+  open,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  open?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={open} className={`${card} group`}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-extrabold">{title}</span>
+          {hint && <span className="block text-sm text-muted">{hint}</span>}
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-ink transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
   );
 }

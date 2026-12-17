@@ -83,6 +83,7 @@ export default async function Reservar({
     e?: string;
     ok?: string;
     para?: string;
+    g?: string;
   };
   const today = nowMadrid().day;
   const last = lastBookableDay(await getSettings());
@@ -174,7 +175,7 @@ export default async function Reservar({
               : `Ya tienes ${dur(used)} este día (el máximo)`}
       </p>
 
-      <ul className="space-y-2">
+      <ul className="stage space-y-2">
         {toRows(slots).map((r) => (
           <SlotRow
             key={"slot" in r ? r.slot.min : r.from}
@@ -183,6 +184,7 @@ export default async function Reservar({
             isAdmin={user.is_admin}
             price={price}
             para={target?.id}
+            fresh={Number(sp.g) || 0}
           />
         ))}
       </ul>
@@ -217,12 +219,14 @@ function SlotRow({
   isAdmin,
   price,
   para,
+  fresh,
 }: {
   row: Row;
   day: string;
   isAdmin: boolean;
   price: number;
   para?: number;
+  fresh: number; // grupo recién reservado: se confirma con un pulso
 }) {
   const paraInput = para ? (
     <input type="hidden" name="para" value={para} />
@@ -232,7 +236,10 @@ function SlotRow({
       const s = r.slot;
       return (
         <li id={`m${s.min}`}>
-          <details className="group rounded-2xl bg-white ring-1 ring-stone-200 open:ring-2 open:ring-brand">
+          <details
+            name="franja"
+            className="group rounded-2xl bg-white ring-1 ring-stone-200 open:ring-2 open:ring-brand"
+          >
             <summary
               className={`${ROW} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
             >
@@ -284,8 +291,11 @@ function SlotRow({
       return (
         <li
           id={`m${s.min}`}
-          className={`${ROW} bg-accent-soft ring-2 ring-accent`}
+          className={`${ROW} bg-accent-soft ring-2 ring-accent ${s.group === fresh ? "animate-confirm" : ""}`}
         >
+          {s.group === fresh && (
+            <ScrollIntoView id={`m${s.min}`} block="center" />
+          )}
           <Time from={s.min} to={s.end} />
           <span className="flex items-center gap-2">
             <span className="flex items-center gap-1 text-sm font-bold text-[#c2410c]">
