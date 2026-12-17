@@ -17,10 +17,27 @@ export type Settings = {
   slot_price_cents: number;
   /** Máximo de franjas de media hora por vivienda y día. */
   max_slots: number;
+  /** Sala de la comunidad: precio por día (céntimos) y días máximos de antelación. */
+  room_price_cents: number;
+  room_max_days: number;
 };
 
 export const AHEAD_OPTIONS = [24, 48, 72, 96, 168] as const;
 export const MAX_SLOTS_OPTIONS = [1, 2, 3, 4] as const;
+export const ROOM_DAYS_OPTIONS = [7, 14, 31, 62, 92] as const;
+export function roomDaysLabel(d: number) {
+  return d === 7
+    ? "1 semana"
+    : d === 14
+      ? "2 semanas"
+      : d === 31
+        ? "1 mes"
+        : d === 62
+          ? "2 meses"
+          : d === 92
+            ? "3 meses"
+            : `${d} días`;
+}
 
 export function aheadLabel(h: number) {
   if (h === 168) return "1 semana";
@@ -36,10 +53,12 @@ export async function getSettings(): Promise<Settings> {
     open_hour: m.open_hour ?? 9,
     close_hour: m.close_hour ?? 22,
     lunch_start: m.lunch_start ?? 14,
-    lunch_end: m.lunch_end ?? 16,
+    lunch_end: m.lunch_end ?? 15,
     max_ahead: m.max_ahead ?? 168,
     slot_price_cents: m.slot_price_cents ?? 100,
     max_slots: m.max_slots ?? 3,
+    room_price_cents: m.room_price_cents ?? 1000,
+    room_max_days: m.room_max_days ?? 31,
   };
 }
 

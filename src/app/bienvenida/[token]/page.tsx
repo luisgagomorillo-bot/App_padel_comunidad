@@ -8,7 +8,10 @@ import { Logo } from "../../chrome";
 const input =
   "mt-1.5 w-full rounded-xl bg-surface px-4 py-3.5 text-[16px] outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand";
 
-export default async function Bienvenida({ params, searchParams }: PageProps<"/bienvenida/[token]">) {
+export default async function Bienvenida({
+  params,
+  searchParams,
+}: PageProps<"/bienvenida/[token]">) {
   const { token } = await params;
   const { e } = (await searchParams) as { e?: string };
   const user = await findInvite(token);
@@ -25,15 +28,24 @@ export default async function Bienvenida({ params, searchParams }: PageProps<"/b
         <div className="mx-auto max-w-sm space-y-4">
           {!user ? (
             <>
-              <p className="text-muted">Este enlace no existe o ha caducado. Pide uno nuevo a la administración de la comunidad.</p>
-              <Link href="/login" className="block text-center font-semibold text-brand">
+              <p className="text-muted">
+                Este enlace no existe o ha caducado. Pide uno nuevo a la
+                administración de la comunidad.
+              </p>
+              <Link
+                href="/login"
+                className="block text-center font-semibold text-brand"
+              >
                 Ir a entrar
               </Link>
             </>
           ) : (
             <form action={acceptInviteAction} className="space-y-4">
               <Flash e={e} />
-              <p>Elige tu nombre de usuario y tu contraseña para empezar a reservar.</p>
+              <p>
+                Elige tu nombre de usuario y tu contraseña para empezar a
+                reservar.
+              </p>
               <input type="hidden" name="token" value={token} />
               <label className="block">
                 <span className="text-sm font-semibold">Nombre de usuario</span>
@@ -49,17 +61,37 @@ export default async function Bienvenida({ params, searchParams }: PageProps<"/b
                   placeholder="p. ej. luisgago"
                   className={input}
                 />
-                <span className="mt-1 block text-xs text-muted">El que tú quieras. Es el que usarás para entrar.</span>
+                <span className="mt-1 block text-xs text-muted">
+                  El que tú quieras. Es el que usarás para entrar.
+                </span>
               </label>
               <label className="block">
                 <span className="text-sm font-semibold">Contraseña</span>
-                <input name="password" type="password" required minLength={6} autoComplete="new-password" className={input} />
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  className={input}
+                />
               </label>
               <label className="block">
-                <span className="text-sm font-semibold">Repite la contraseña</span>
-                <input name="confirm" type="password" required minLength={6} autoComplete="new-password" className={input} />
+                <span className="text-sm font-semibold">
+                  Repite la contraseña
+                </span>
+                <input
+                  name="confirm"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  className={input}
+                />
               </label>
-              <SubmitButton className="w-full rounded-full py-3.5 text-base">Crear contraseña y entrar</SubmitButton>
+              <SubmitButton className="w-full rounded-full py-3.5 text-base">
+                Crear contraseña y entrar
+              </SubmitButton>
             </form>
           )}
         </div>

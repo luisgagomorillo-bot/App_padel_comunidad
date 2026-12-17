@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   House,
   CalendarDays,
+  Sofa,
   CircleUserRound,
   ShieldCheck,
 } from "lucide-react";
@@ -21,9 +22,15 @@ export function BottomNav({
     { href: "/", label: "Inicio", Icon: House, active: path === "/" },
     {
       href: "/reservar",
-      label: "Reservar",
+      label: "Pádel",
       Icon: CalendarDays,
       active: path.startsWith("/reservar"),
+    },
+    {
+      href: "/sala",
+      label: "Sala",
+      Icon: Sofa,
+      active: path.startsWith("/sala"),
     },
     {
       href: "/perfil",

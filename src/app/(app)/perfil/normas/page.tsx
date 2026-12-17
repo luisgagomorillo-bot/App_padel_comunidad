@@ -6,9 +6,17 @@ import {
   CalendarRange,
   XCircle,
   Lock,
+  Sofa,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { getSettings, hh, aheadLabel, euros, dur } from "@/lib/schedule";
+import {
+  getSettings,
+  hh,
+  aheadLabel,
+  euros,
+  dur,
+  roomDaysLabel,
+} from "@/lib/schedule";
 import { Screen } from "../../../chrome";
 
 export default async function Normas() {
@@ -51,13 +59,18 @@ export default async function Normas() {
       text: "Cancela si no vas a ir para que otro vecino pueda usar la pista. Se puede cancelar hasta que empiece la reserva; una vez empezada ya no se puede cancelar.",
     },
     {
+      Icon: Sofa,
+      title: "Sala de la comunidad",
+      text: `Se reserva por días completos, a ${euros(s.room_price_cents)} el día, con hasta ${roomDaysLabel(s.room_max_days)} de antelación. Se puede cancelar hasta el día anterior.`,
+    },
+    {
       Icon: Lock,
       title: "Cuenta personal",
       text: "No compartas tu contraseña con personas ajenas a tu vivienda.",
     },
   ];
   return (
-    <Screen title="Normas de la pista" back="/perfil" sheetClass="bg-surface">
+    <Screen title="Normas" back="/perfil" sheetClass="bg-surface">
       <ul className="space-y-3">
         {rules.map(({ Icon, title, text }) => (
           <li key={title} className="flex gap-4 rounded-2xl bg-white p-4">

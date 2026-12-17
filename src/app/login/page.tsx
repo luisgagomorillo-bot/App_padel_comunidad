@@ -18,9 +18,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <header className="px-6 pb-14 pt-[max(3.5rem,env(safe-area-inset-top))]">
         <Logo />
         <p className="mt-6 text-[28px] font-extrabold leading-tight text-white">
-          Reserva la pista
-          <br />
-          de tu comunidad
+          Reserva la pista de pádel
+          <br />y la sala de tu comunidad
         </p>
       </header>
       <main className="-mt-6 flex-1 rounded-t-[28px] bg-white px-6 pb-10 pt-8">
@@ -29,13 +28,28 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Flash e={e} ok={ok} />
           <label className="block">
             <span className="text-sm font-semibold">Usuario</span>
-            <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="Tu nombre de usuario" className={input} />
+            <input
+              name="username"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="Tu nombre de usuario"
+              className={input}
+            />
           </label>
           <label className="block">
             <span className="text-sm font-semibold">Contraseña</span>
-            <input name="password" type="password" required autoComplete="current-password" className={input} />
+            <input
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              className={input}
+            />
           </label>
-          <SubmitButton className="w-full rounded-full py-3.5 text-base">Entrar</SubmitButton>
+          <SubmitButton className="w-full rounded-full py-3.5 text-base">
+            Entrar
+          </SubmitButton>
           <Link
             href="/registro"
             className="block w-full rounded-full py-3.5 text-center text-base font-bold text-brand ring-1 ring-brand/30"

@@ -165,8 +165,8 @@ function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
           Icon: Download,
           text: (
             <>
-              Pulsa <b>Añadir</b>. Ya tendrás el icono de Pádel Mahonia con el
-              resto de tus apps.
+              Pulsa <b>Añadir</b>. Ya tendrás el icono de Mahonia Comunidad con
+              el resto de tus apps.
             </>
           ),
         },
@@ -194,8 +194,8 @@ function InstallHelp({ ios, onClose }: { ios: boolean; onClose: () => void }) {
           Icon: Download,
           text: (
             <>
-              Confirma con <b>Instalar</b>. Ya tendrás el icono de Pádel Mahonia
-              con el resto de tus apps.
+              Confirma con <b>Instalar</b>. Ya tendrás el icono de Mahonia
+              Comunidad con el resto de tus apps.
             </>
           ),
         },

@@ -12,7 +12,7 @@ export default async function Cobros({
   const { m } = (await searchParams) as { m?: string };
   const current = currentMonth();
   // Se puede consultar hasta el mes siguiente (reservas ya hechas con antelación).
-  const limit = shiftMonth(current, 1);
+  const limit = shiftMonth(current, 3);
   const month = isMonth(m) && m <= limit ? m : current;
   const { rows, total } = await monthSummary(month);
 
@@ -20,15 +20,19 @@ export default async function Cobros({
     <Screen title="Cobros" back="/admin" sheetClass="bg-surface">
       <MonthNav base="/admin/cobros" month={month} current={limit} />
 
-      <div className="mt-5 grid grid-cols-3 gap-3 text-center">
+      <div className="mt-5 grid grid-cols-2 gap-3 text-center">
         {[
+          ["Pádel", `${euros(total.padel_cents)} · ${dur(total.slots)}`],
+          [
+            "Sala",
+            `${euros(total.room_cents)} · ${total.room_days} ${total.room_days === 1 ? "día" : "días"}`,
+          ],
           ["Viviendas", String(rows.length)],
-          ["Tiempo", dur(total.slots)],
           ["Total", euros(total.cents)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white p-3">
             <p className="text-xs text-muted">{k}</p>
-            <p className="text-xl font-extrabold tabular-nums">{v}</p>
+            <p className="text-lg font-extrabold tabular-nums">{v}</p>
           </div>
         ))}
       </div>
@@ -71,7 +75,14 @@ export default async function Cobros({
                     {euros(r.cents)}
                   </span>
                   <span className="block text-sm text-muted">
-                    {dur(r.slots)}
+                    {[
+                      r.slots ? `Pádel ${dur(r.slots)}` : "",
+                      r.room_days
+                        ? `Sala ${r.room_days} ${r.room_days === 1 ? "día" : "días"}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </span>
               </li>

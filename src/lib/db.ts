@@ -83,8 +83,15 @@ create unique index if not exists bookings_slot_unique2 on bookings (day, start_
 create index if not exists bookings_group on bookings (group_id);
 create index if not exists bookings_user_day on bookings (user_id, day);
 create sequence if not exists booking_group_seq;
+create table if not exists room_bookings (
+  id serial primary key,
+  user_id integer not null references users(id) on delete cascade,
+  day date not null unique,
+  price_cents integer not null,
+  created_at timestamptz not null default now()
+);
 insert into settings (key, value) values
-  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '16'), ('max_ahead', '168'), ('price_cents', '200'), ('slot_price_cents', '100'), ('max_slots', '3')
+  ('open_hour', '9'), ('close_hour', '22'), ('lunch_start', '14'), ('lunch_end', '15'), ('max_ahead', '168'), ('price_cents', '200'), ('slot_price_cents', '100'), ('max_slots', '3'), ('room_price_cents', '1000'), ('room_max_days', '31')
 on conflict (key) do nothing;
 `;
 

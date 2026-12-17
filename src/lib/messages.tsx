@@ -12,13 +12,18 @@ export const ERRORS: Record<string, string> = {
   horario: "Esa hora está fuera del horario de la pista.",
   comida: "En la franja de la comida no se puede reservar.",
   pasada: "Esa hora ya ha pasado.",
-  precio: "Precio no válido: pon un importe entre 0 y 100 €.",
+  precio: "Precio no válido: revisa los importes.",
   antelacion:
     "Todavía no se puede reservar esa hora: estás fuera de la antelación permitida.",
   yatienes:
     "Con eso tu vivienda pasaría del máximo diario de reserva. Elige menos tiempo u otro día.",
   ocupada: "Vaya, alguien acaba de reservar esa hora.",
   noexiste: "Esa reserva ya no existe.",
+  salaocupada: "Vaya, la sala ya está reservada ese día.",
+  salalejos:
+    "Ese día todavía no se puede reservar: queda fuera de la antelación permitida.",
+  salahoy:
+    "La reserva de la sala solo se puede cancelar hasta el día anterior.",
   noestuya: "Solo puedes cancelar tus propias reservas.",
   yaempezada: "No se puede cancelar una reserva que ya ha empezado.",
   actual: "La contraseña actual no es correcta.",
@@ -34,6 +39,8 @@ export const ERRORS: Record<string, string> = {
 };
 
 export const OKS: Record<string, string> = {
+  salareservada:
+    "¡Sala reservada! Se cobrará en el recibo mensual de la comunidad.",
   reservada: "¡Reserva hecha! Se cobrará en el recibo mensual de la comunidad.",
   cancelada: "Reserva cancelada.",
   "1": "Contraseña cambiada.",

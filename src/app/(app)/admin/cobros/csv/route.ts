@@ -14,20 +14,39 @@ export async function GET(req: Request) {
   const hours = (slots: number) => String(slots / 2).replace(".", ",");
   const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   const lines = [
-    ["Vivienda", "Usuario", "Horas", "Importe (€)"],
+    [
+      "Vivienda",
+      "Usuario",
+      "Pádel (horas)",
+      "Pádel (€)",
+      "Sala (días)",
+      "Sala (€)",
+      "Total (€)",
+    ],
     ...rows.map((r) => [
       r.display_name,
       r.username,
       hours(r.slots),
+      money(r.padel_cents),
+      String(r.room_days),
+      money(r.room_cents),
       money(r.cents),
     ]),
-    ["TOTAL", "", hours(total.slots), money(total.cents)],
+    [
+      "TOTAL",
+      "",
+      hours(total.slots),
+      money(total.padel_cents),
+      String(total.room_days),
+      money(total.room_cents),
+      money(total.cents),
+    ],
   ].map((l) => l.map(cell).join(";"));
 
   return new Response("\uFEFF" + lines.join("\r\n") + "\r\n", {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="padel-cobros-${month}.csv"`,
+      "Content-Disposition": `attachment; filename="cobros-comunidad-${month}.csv"`,
       "Cache-Control": "no-store",
     },
   });

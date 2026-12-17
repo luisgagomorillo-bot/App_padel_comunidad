@@ -7,10 +7,18 @@ type Viv = { id: number; display_name: string };
 /** "Bloque A · 2º V1" → grupo "Bloque A", piso "2º V1". Sin separador, va a "Otras". */
 function split(name: string) {
   const i = name.indexOf(" · ");
-  return i > 0 ? { group: name.slice(0, i), unit: name.slice(i + 3) } : { group: "Otras", unit: name };
+  return i > 0
+    ? { group: name.slice(0, i), unit: name.slice(i + 3) }
+    : { group: "Otras", unit: name };
 }
 
-export function ViviendaPicker({ viviendas, inputClass }: { viviendas: Viv[]; inputClass: string }) {
+export function ViviendaPicker({
+  viviendas,
+  inputClass,
+}: {
+  viviendas: Viv[];
+  inputClass: string;
+}) {
   const groups = new Map<string, { id: number; unit: string }[]>();
   for (const v of viviendas) {
     const { group, unit } = split(v.display_name);
@@ -65,7 +73,9 @@ export function ViviendaPicker({ viviendas, inputClass }: { viviendas: Viv[]; in
           ))}
         </select>
       </label>
-      <span className="col-span-2 -mt-1 block text-xs text-muted">Solo aparecen las viviendas que aún no tienen cuenta.</span>
+      <span className="col-span-2 -mt-1 block text-xs text-muted">
+        Solo aparecen las viviendas que aún no tienen cuenta.
+      </span>
     </div>
   );
 }

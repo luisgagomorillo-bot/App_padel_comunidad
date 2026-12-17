@@ -3,33 +3,67 @@ import {
   CalendarPlus,
   CalendarCheck,
   ScrollText,
-  CircleUserRound,
+  Sofa,
   ArrowRight,
   Clock,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { nowMadrid, formatDay, tm, dur } from "@/lib/schedule";
 import { getDaySlots, getUpcoming } from "@/lib/slots";
+import { roomUpcoming } from "@/lib/room";
 import { Flash } from "@/lib/messages";
 import { Screen, SectionTitle } from "../chrome";
 import { InstallCard } from "./install";
 
 const ACTIONS = [
-  { href: "/reservar", label: "Reservar pista", Icon: CalendarPlus },
+  { href: "/reservar", label: "Pista de pádel", Icon: CalendarPlus },
+  { href: "/sala", label: "Sala comunidad", Icon: Sofa },
   { href: "/perfil/reservas", label: "Mis reservas", Icon: CalendarCheck },
   { href: "/perfil/normas", label: "Normas", Icon: ScrollText },
-  { href: "/perfil", label: "Mi perfil", Icon: CircleUserRound },
 ];
+
+type Next = {
+  key: string;
+  day: string;
+  sort: string;
+  title: string;
+  detail: string;
+  href: string;
+  room: boolean;
+};
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const user = await requireUser();
   const { e, ok } = (await searchParams) as { e?: string; ok?: string };
   const today = nowMadrid().day;
-  const [upcoming, { slots }] = await Promise.all([
+  const [padel, room, { slots }] = await Promise.all([
     getUpcoming(user.id, today),
+    roomUpcoming(user.id, today),
     getDaySlots(today, user),
   ]);
-  const next = upcoming[0];
+
+  const next: Next[] = [
+    ...padel.map((b) => ({
+      key: `p${b.group}`,
+      day: b.day,
+      sort: `${b.day} ${String(b.start).padStart(4, "0")}`,
+      title: `${tm(b.start)}–${tm(b.start + b.slots * 30)}`,
+      detail: `Pista de pádel · ${dur(b.slots)}`,
+      href: `/reservar?d=${b.day}`,
+      room: false,
+    })),
+    ...room.map((r) => ({
+      key: `r${r.id}`,
+      day: r.day,
+      sort: `${r.day} 0000`,
+      title: "Todo el día",
+      detail: "Sala de la comunidad",
+      href: `/sala?m=${r.day.slice(0, 7)}&d=${r.day}`,
+      room: true,
+    })),
+  ]
+    .sort((a, b) => a.sort.localeCompare(b.sort))
+    .slice(0, 3);
   const freeToday = slots.filter((s) => s.state === "free");
 
   return (
@@ -37,7 +71,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       right={
         <Link
           href="/perfil"
-          className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold text-white"
+          className="max-w-[45%] truncate rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold text-white"
         >
           {user.display_name}
         </Link>
@@ -45,53 +79,58 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     >
       <Flash e={e} ok={ok} />
 
-      <SectionTitle>{next ? "Tu próximo partido" : "No olvides"}</SectionTitle>
-      {next ? (
-        <Link
-          href={`/reservar?d=${next.day}`}
-          className="flex items-center gap-4 rounded-2xl bg-accent-soft p-4 transition active:scale-[0.99]"
-        >
-          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white text-center leading-none">
-            <span>
-              <span className="block text-[11px] font-bold uppercase text-accent">
-                {formatDay(next.day, { month: "short" }).replace(".", "")}
-              </span>
-              <span className="block text-xl font-extrabold">
-                {formatDay(next.day, { day: "numeric" })}
-              </span>
-            </span>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-bold first-letter:uppercase">
-              {next.day === today
-                ? "Hoy"
-                : formatDay(next.day, { weekday: "long" })}
-              , {tm(next.start)}–{tm(next.start + next.slots * 30)}
-            </span>
-            <span className="block text-sm text-muted">
-              Pista de pádel · {dur(next.slots)}
-            </span>
-          </span>
-          <ArrowRight className="size-5 text-ink" />
-        </Link>
+      <SectionTitle>
+        {next.length ? "Tus próximas reservas" : "No olvides"}
+      </SectionTitle>
+      {next.length ? (
+        <ul className="space-y-2.5">
+          {next.map((n) => (
+            <li key={n.key}>
+              <Link
+                href={n.href}
+                className={`flex items-center gap-4 rounded-2xl p-4 transition active:scale-[0.99] ${n.room ? "bg-brand-soft" : "bg-accent-soft"}`}
+              >
+                <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white text-center leading-none">
+                  <span>
+                    <span
+                      className={`block text-[11px] font-bold uppercase ${n.room ? "text-brand" : "text-accent"}`}
+                    >
+                      {formatDay(n.day, { month: "short" }).replace(".", "")}
+                    </span>
+                    <span className="block text-xl font-extrabold">
+                      {formatDay(n.day, { day: "numeric" })}
+                    </span>
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-bold first-letter:uppercase">
+                    {n.day === today
+                      ? "Hoy"
+                      : formatDay(n.day, { weekday: "long" })}
+                    , {n.title}
+                  </span>
+                  <span className="block text-sm text-muted">{n.detail}</span>
+                </span>
+                <ArrowRight className="size-5 text-ink" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <Link
-          href="/reservar"
-          className="flex items-center gap-4 rounded-2xl bg-surface p-4"
-        >
-          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white">
-            <CalendarPlus className="size-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px]">
-              Aún no tienes ninguna reserva
-            </span>
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/reservar" className="rounded-2xl bg-accent-soft p-4">
+            <CalendarPlus className="size-6 text-accent" />
+            <span className="mt-3 block font-bold">Pista de pádel</span>
             <span className="block text-sm text-muted">
-              Reserva tu pista en segundos
+              Reserva por medias horas
             </span>
-          </span>
-          <ArrowRight className="size-5" />
-        </Link>
+          </Link>
+          <Link href="/sala" className="rounded-2xl bg-brand-soft p-4">
+            <Sofa className="size-6 text-brand" />
+            <span className="mt-3 block font-bold">Sala de la comunidad</span>
+            <span className="block text-sm text-muted">Reserva por días</span>
+          </Link>
+        </div>
       )}
 
       <InstallCard />
@@ -120,7 +159,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               Hoy
             </span>
             <h2 className="mt-2 text-[22px] font-extrabold tracking-tight">
-              Libre hoy
+              Pádel libre
             </h2>
           </div>
           <Link
@@ -133,7 +172,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </div>
         {freeToday.length === 0 ? (
           <p className="mt-3 text-muted">
-            No quedan huecos libres hoy. Mira otros días en Reservar.
+            No quedan huecos libres hoy. Mira otros días.
           </p>
         ) : (
           <div className="no-scrollbar -mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-2">

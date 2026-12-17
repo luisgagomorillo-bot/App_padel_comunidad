@@ -15,6 +15,8 @@ import {
   tm,
   dur,
   MAX_SLOTS_OPTIONS,
+  ROOM_DAYS_OPTIONS,
+  roomDaysLabel,
 } from "@/lib/schedule";
 import { Flash } from "@/lib/messages";
 import {
@@ -23,6 +25,7 @@ import {
   saveSettingsAction,
   cancelAction,
 } from "../../actions";
+import { cancelRoomAction } from "../../room-actions";
 import { approveAction, rejectAction, bulkDeleteAction } from "./actions";
 import { BulkBar, RowCheck } from "./bulk";
 import { ImportForm, InviteButton, PendingLinks } from "./links";
@@ -79,6 +82,12 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     ),
     monthSummary(month),
   ]);
+  const roomNext = await query<{ id: number; day: string; who: string }>(
+    `select r.id, r.day::text as day, u.display_name as who
+       from room_bookings r join users u on u.id = r.user_id
+      where r.day >= $1 order by r.day limit 60`,
+    [today],
+  );
   const future = upcoming.filter((b) => !isPast(b.day, b.start));
   const requests = users.filter((u) => u.activated && !u.approved);
   const homes = users.filter((u) => !u.is_admin);
@@ -222,7 +231,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           <span className="min-w-0 flex-1">
             <span className="block text-lg font-extrabold">Cobros del mes</span>
             <span className="block text-sm text-muted">
-              {monthLabel(month)} · {dur(bill.total.slots)} ·{" "}
+              {monthLabel(month)} ·{" "}
               <strong className="text-ink">{euros(bill.total.cents)}</strong>
             </span>
           </span>
@@ -230,7 +239,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </Link>
 
         <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Próximas reservas</h2>
+          <h2 className="mb-3 text-lg font-extrabold">
+            Próximas reservas de pádel
+          </h2>
           {future.length === 0 ? (
             <p className="text-sm text-muted">No hay reservas.</p>
           ) : (
@@ -272,8 +283,52 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 text-lg font-extrabold">Horario y reservas</h2>
+          <h2 className="mb-3 text-lg font-extrabold">
+            Próximas reservas de la sala
+          </h2>
+          {roomNext.length === 0 ? (
+            <p className="text-sm text-muted">No hay reservas.</p>
+          ) : (
+            <ul className="divide-y divide-stone-100">
+              {roomNext.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <Link
+                    href={`/sala?m=${r.day.slice(0, 7)}&d=${r.day}`}
+                    className="text-sm hover:underline"
+                  >
+                    <span className="inline-block first-letter:uppercase">
+                      {formatDay(r.day, {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </span>{" "}
+                    · <strong>{r.who}</strong>
+                  </Link>
+                  <form action={cancelRoomAction}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="from" value="admin" />
+                    <SubmitButton
+                      variant="danger"
+                      className="px-3 py-1.5"
+                      confirm={`¿Anular la reserva de la sala de ${r.who}?`}
+                    >
+                      Anular
+                    </SubmitButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={card}>
+          <h2 className="mb-3 text-lg font-extrabold">Ajustes de reservas</h2>
           <form action={saveSettingsAction} className="grid grid-cols-2 gap-3">
+            <h3 className="col-span-2 font-extrabold">Pista de pádel</h3>
             {(
               [
                 ["open_hour", "Abre"],
@@ -341,6 +396,35 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
               <span className="mt-1 block text-xs text-muted">
                 Un cambio de precio solo afecta a las reservas nuevas.
               </span>
+            </label>
+            <h3 className="col-span-2 mt-2 border-t border-stone-100 pt-3 font-extrabold">
+              Sala de la comunidad
+            </h3>
+            <label className="block text-sm">
+              <span className="font-medium">Precio por día (€)</span>
+              <input
+                name="room_price"
+                inputMode="decimal"
+                required
+                defaultValue={(settings.room_price_cents / 100).toLocaleString(
+                  "es-ES",
+                )}
+                className={`${input} mt-1`}
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">Antelación máxima</span>
+              <select
+                name="room_max_days"
+                defaultValue={settings.room_max_days}
+                className={`${input} mt-1`}
+              >
+                {ROOM_DAYS_OPTIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {roomDaysLabel(d)}
+                  </option>
+                ))}
+              </select>
             </label>
             <SubmitButton className="col-span-2 rounded-full">
               Guardar

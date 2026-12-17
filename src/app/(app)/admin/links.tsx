@@ -14,7 +14,7 @@ import {
 
 function message(i: Invite) {
   return (
-    `Hola ${i.display_name}, ya tienes acceso a Pádel Mahonia, la app de reservas de la pista de pádel de la comunidad.\n\n` +
+    `Hola ${i.display_name}, ya tienes acceso a Mahonia Comunidad, la app para reservar la pista de pádel y la sala de la comunidad.\n\n` +
     `Tu usuario: ${i.username}\n` +
     `Crea tu contraseña aquí (el enlace caduca en 14 días):\n${i.link}`
   );
@@ -61,7 +61,7 @@ export function ShareInvite({ invite }: { invite: Invite }) {
         </a>
         {invite.email && (
           <a
-            href={`mailto:${invite.email}?subject=${encodeURIComponent("Tu acceso a Pádel Mahonia")}&body=${encodeURIComponent(text)}`}
+            href={`mailto:${invite.email}?subject=${encodeURIComponent("Tu acceso a Mahonia Comunidad")}&body=${encodeURIComponent(text)}`}
             className={`${btn} bg-ink text-white`}
           >
             <Mail className="size-3.5" /> Email

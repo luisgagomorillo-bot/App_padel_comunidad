@@ -1,19 +1,35 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Marca de la app: la pala del logo de Pádel Mahonia (PNG crema con transparencia). */
-export function PaddleMark({ className = "h-10 w-auto" }: { className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-mark.png" alt="" width={408} height={493} className={className} />;
+/** Marca de la app: los tejados del logo de Mahonia Comunidad (PNG crema con transparencia). */
+export function HouseMark({
+  className = "h-7 w-auto",
+}: {
+  className?: string;
+}) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logo-mark.png"
+      alt=""
+      width={575}
+      height={255}
+      className={className}
+    />
+  );
 }
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-3 text-[#fcf8f5] ${className}`}>
-      <PaddleMark />
+      <HouseMark />
       <span className="leading-none">
-        <span className="block text-[11px] font-medium tracking-[0.42em]">PÁDEL</span>
-        <span className="mt-1 block text-[21px] font-medium tracking-[0.2em]">MAHONIA</span>
+        <span className="block text-[21px] font-medium tracking-[0.2em]">
+          MAHONIA
+        </span>
+        <span className="mt-1 block text-[10px] font-medium tracking-[0.42em]">
+          COMUNIDAD
+        </span>
       </span>
     </span>
   );
@@ -38,11 +54,19 @@ export function Screen({
       <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pb-9 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-2">
           {back && (
-            <Link href={back} aria-label="Volver" className="-ml-2 rounded-full p-1.5 text-white hover:bg-white/10">
+            <Link
+              href={back}
+              aria-label="Volver"
+              className="-ml-2 rounded-full p-1.5 text-white hover:bg-white/10"
+            >
               <ChevronLeft className="size-6" />
             </Link>
           )}
-          {title ? <h1 className="truncate text-xl font-bold text-white">{title}</h1> : <Logo />}
+          {title ? (
+            <h1 className="truncate text-xl font-bold text-white">{title}</h1>
+          ) : (
+            <Logo />
+          )}
         </div>
         {right}
       </header>
@@ -56,12 +80,20 @@ export function Screen({
 }
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-3 mt-7 text-[22px] font-extrabold tracking-tight first:mt-0">{children}</h2>;
+  return (
+    <h2 className="mb-3 mt-7 text-[22px] font-extrabold tracking-tight first:mt-0">
+      {children}
+    </h2>
+  );
 }
 
 /** Tarjeta-lista estilo menú (fila con icono, título, subtítulo y flecha). */
 export function MenuCard({ children }: { children: React.ReactNode }) {
-  return <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{children}</ul>;
+  return (
+    <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      {children}
+    </ul>
+  );
 }
 
 export function MenuRow({
@@ -79,11 +111,24 @@ export function MenuRow({
 }) {
   return (
     <li>
-      <Link href={href} className="flex items-center gap-4 px-5 py-4 transition active:bg-stone-50">
-        <span className={tone === "danger" ? "text-red-600" : "text-ink"}>{icon}</span>
+      <Link
+        href={href}
+        className="flex items-center gap-4 px-5 py-4 transition active:bg-stone-50"
+      >
+        <span className={tone === "danger" ? "text-red-600" : "text-ink"}>
+          {icon}
+        </span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[17px] ${tone === "danger" ? "text-red-600" : ""}`}>{title}</span>
-          {subtitle && <span className="block truncate text-sm text-muted">{subtitle}</span>}
+          <span
+            className={`block text-[17px] ${tone === "danger" ? "text-red-600" : ""}`}
+          >
+            {title}
+          </span>
+          {subtitle && (
+            <span className="block truncate text-sm text-muted">
+              {subtitle}
+            </span>
+          )}
         </span>
         <ChevronRight className="size-5 shrink-0 text-ink" />
       </Link>

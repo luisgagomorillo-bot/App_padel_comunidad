@@ -15,7 +15,10 @@ function readUsername(f: FormData) {
 
 /** ¿Lo tiene ya otra cuenta? (sin distinguir mayúsculas) */
 async function usernameTaken(username: string, exceptId: number) {
-  const rows = await query("select 1 from users where lower(username) = lower($1) and id <> $2", [username, exceptId]);
+  const rows = await query(
+    "select 1 from users where lower(username) = lower($1) and id <> $2",
+    [username, exceptId],
+  );
   return rows.length > 0;
 }
 
@@ -31,9 +34,11 @@ export async function registerAction(f: FormData) {
   const username = readUsername(f);
   if (!Number.isInteger(id) || id <= 0) back("/registro", { e: "invalida" });
   if (!USERNAME.test(username)) back("/registro", { e: "nombreusuario" });
-  if (await usernameTaken(username, id)) back("/registro", { e: "usuariotomado" });
+  if (await usernameTaken(username, id))
+    back("/registro", { e: "usuariotomado" });
   if (password.length < 6) back("/registro", { e: "corta" });
-  if (password !== String(f.get("confirm") ?? "")) back("/registro", { e: "distintas" });
+  if (password !== String(f.get("confirm") ?? ""))
+    back("/registro", { e: "distintas" });
   if (email && !EMAIL.test(email)) back("/registro", { e: "email" });
 
   // Solo se puede reclamar una vivienda sin cuenta: la condición "not activated" lo garantiza aunque dos personas lo intenten a la vez.
@@ -43,7 +48,13 @@ export async function registerAction(f: FormData) {
       `update users set username = $5, password_hash = $1, email = $2, contact_name = $3, activated = true, approved = false,
               registered_at = now(), invite_hash = null, invite_expires = null
         where id = $4 and not activated and not is_admin returning id`,
-      [await hashPassword(password), email || null, str(f, "contact_name").slice(0, 80) || null, id, username],
+      [
+        await hashPassword(password),
+        email || null,
+        str(f, "contact_name").slice(0, 80) || null,
+        id,
+        username,
+      ],
     );
   } catch (e) {
     if (isUniqueViolation(e)) back("/registro", { e: "usuariotomado" });
@@ -60,11 +71,15 @@ export async function acceptInviteAction(f: FormData) {
   const here = `/bienvenida/${encodeURIComponent(token)}`;
   const username = readUsername(f);
   if (!USERNAME.test(username)) back(here, { e: "nombreusuario" });
-  const [inv] = await query<{ id: number }>("select id from users where invite_hash = $1 and invite_expires > now()", [hash(token)]);
+  const [inv] = await query<{ id: number }>(
+    "select id from users where invite_hash = $1 and invite_expires > now()",
+    [hash(token)],
+  );
   if (!inv) back("/login", { e: "enlace" });
   if (await usernameTaken(username, inv.id)) back(here, { e: "usuariotomado" });
   if (password.length < 6) back(here, { e: "corta" });
-  if (password !== String(f.get("confirm") ?? "")) back(here, { e: "distintas" });
+  if (password !== String(f.get("confirm") ?? ""))
+    back(here, { e: "distintas" });
   let u: { id: number } | undefined;
   try {
     [u] = await query<{ id: number }>(

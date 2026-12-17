@@ -15,9 +15,19 @@
   --color-surface: #f3f5f6;
 }
 
-:root { color-scheme: light; }
-body { background: var(--color-surface); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+:root {
+  color-scheme: light;
+}
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
 
 /* scroll horizontal sin barra (selector de días) */
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

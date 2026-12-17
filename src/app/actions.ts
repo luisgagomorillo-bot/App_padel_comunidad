@@ -20,6 +20,7 @@ import {
   isTooFar,
   AHEAD_OPTIONS,
   MAX_SLOTS_OPTIONS,
+  ROOM_DAYS_OPTIONS,
 } from "@/lib/schedule";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -214,11 +215,21 @@ export async function saveSettingsAction(f: FormData) {
   const price = Math.round(Number(str(f, "price").replace(",", ".")) * 100);
   if (!Number.isInteger(price) || price < 0 || price > 100_00)
     back("/admin", { e: "precio" });
+  const roomPrice = Math.round(
+    Number(str(f, "room_price").replace(",", ".")) * 100,
+  );
+  if (!Number.isInteger(roomPrice) || roomPrice < 0 || roomPrice > 1000_00)
+    back("/admin", { e: "precio" });
+  const roomDays = Number(str(f, "room_max_days"));
+  if (!(ROOM_DAYS_OPTIONS as readonly number[]).includes(roomDays))
+    back("/admin", { e: "horario" });
   for (const [k, val] of Object.entries({
     ...v,
     max_ahead: ahead,
     slot_price_cents: price,
     max_slots: maxSlots,
+    room_price_cents: roomPrice,
+    room_max_days: roomDays,
   })) {
     await query(
       "insert into settings (key, value) values ($2, $1) on conflict (key) do update set value = excluded.value",
@@ -226,5 +237,6 @@ export async function saveSettingsAction(f: FormData) {
     );
   }
   revalidatePath("/");
+  revalidatePath("/", "layout");
   back("/admin", { ok: "horario" });
 }

@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pádel Mahonia",
-    short_name: "Pádel Mahonia",
+    name: "Mahonia Comunidad",
+    short_name: "Mahonia",
     id: "/",
     scope: "/",
-    description: "Reserva de la pista de pádel de la comunidad Mahonia",
+    description:
+      "Reservas de la pista de pádel y la sala de la comunidad Mahonia",
     orientation: "portrait",
     start_url: "/",
     display: "standalone",
@@ -16,7 +17,12 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      {
+        src: "/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
   };
 }

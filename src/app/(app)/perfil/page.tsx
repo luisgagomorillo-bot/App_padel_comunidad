@@ -7,19 +7,23 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { nowMadrid, euros, dur } from "@/lib/schedule";
+import { nowMadrid, euros } from "@/lib/schedule";
 import { currentMonth, userMonth } from "@/lib/billing";
 import { getUpcoming } from "@/lib/slots";
+import { roomUpcoming } from "@/lib/room";
 import { logoutAction } from "../../actions";
 import { Screen, SectionTitle, MenuCard, MenuRow } from "../../chrome";
 import { InstallRow } from "../install";
 
 export default async function Perfil() {
   const user = await requireUser();
-  const [upcoming, spent] = await Promise.all([
-    getUpcoming(user.id, nowMadrid().day),
+  const today = nowMadrid().day;
+  const [padel, room, spent] = await Promise.all([
+    getUpcoming(user.id, today),
+    roomUpcoming(user.id, today),
     userMonth(user.id, currentMonth()),
   ]);
+  const upcoming = [...padel, ...room];
   const initials = user.display_name
     .replace(/[^\p{L}\p{N}]/gu, "")
     .slice(0, 3)
@@ -57,7 +61,7 @@ export default async function Perfil() {
           href="/perfil/gastos"
           icon={<Receipt className="size-6" strokeWidth={1.6} />}
           title="Mis gastos"
-          subtitle={`Este mes: ${dur(spent.slots)} · ${euros(spent.cents)}`}
+          subtitle={`Este mes: ${euros(spent.cents)}`}
         />
         <MenuRow
           href="/perfil/contrasena"
@@ -80,8 +84,8 @@ export default async function Perfil() {
         <MenuRow
           href="/perfil/normas"
           icon={<ScrollText className="size-6" strokeWidth={1.6} />}
-          title="Normas de la pista"
-          subtitle="Horario, límites y cancelaciones"
+          title="Normas"
+          subtitle="Pádel, sala, precios y cancelaciones"
         />
         <InstallRow />
       </MenuCard>
