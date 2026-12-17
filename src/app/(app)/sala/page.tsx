@@ -24,10 +24,12 @@ import {
   monthRange,
 } from "@/lib/billing";
 import { roomBookings, roomLastDay } from "@/lib/room";
+import { actingFor, listViviendas } from "@/lib/acting";
 import { Flash } from "@/lib/messages";
 import { bookRoomAction, cancelRoomAction } from "../../room-actions";
 import { Screen } from "../../chrome";
 import { SubmitButton } from "../../ui";
+import { ActingFor } from "../acting-for";
 
 const WEEK = ["L", "M", "X", "J", "V", "S", "D"];
 
@@ -38,6 +40,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
     d?: string;
     e?: string;
     ok?: string;
+    para?: string;
   };
   const s = await getSettings();
   const today = nowMadrid().day;
@@ -61,6 +64,14 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
     addDays(from, i),
   );
   const chosen = sel ? booked.get(sel) : undefined;
+  // Administración: puede reservar en nombre de una vivienda.
+  const target = await actingFor(user, sp.para);
+  const who = target ?? user;
+  const q = target ? `&para=${target.id}` : "";
+  const viviendas = user.is_admin ? await listViviendas() : [];
+  const paraInput = target ? (
+    <input type="hidden" name="para" value={target.id} />
+  ) : null;
 
   const nav =
     "grid size-10 place-items-center rounded-full bg-white shadow-sm ring-1 ring-stone-200";
@@ -68,6 +79,13 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
   return (
     <Screen title="Sala de la comunidad">
       <Flash e={sp.e} ok={sp.ok} />
+      {user.is_admin && (
+        <ActingFor
+          base={`/sala?m=${month}${sel ? `&d=${sel}` : ""}`}
+          current={target?.id ?? null}
+          viviendas={viviendas}
+        />
+      )}
 
       <p className="text-sm text-muted">
         Se reserva por días completos ·{" "}
@@ -78,7 +96,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
       <div className="mt-5 flex items-center justify-between">
         {month > first ? (
           <Link
-            href={`/sala?m=${shiftMonth(month, -1)}`}
+            href={`/sala?m=${shiftMonth(month, -1)}${q}`}
             className={nav}
             aria-label="Mes anterior"
           >
@@ -92,7 +110,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
         <h2 className="text-xl font-extrabold">{monthLabel(month)}</h2>
         {month < lastMonth ? (
           <Link
-            href={`/sala?m=${shiftMonth(month, 1)}`}
+            href={`/sala?m=${shiftMonth(month, 1)}${q}`}
             className={nav}
             aria-label="Mes siguiente"
           >
@@ -117,7 +135,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
         {days.map((d) => {
           const b = booked.get(d);
           const out = d < today || d > last;
-          const mine = b?.user_id === user.id;
+          const mine = b?.user_id === who.id;
           const n = Number(d.slice(8));
           const base =
             "relative grid aspect-square place-items-center rounded-xl text-[15px] font-bold transition";
@@ -136,7 +154,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
           return (
             <Link
               key={d}
-              href={`/sala?m=${month}&d=${d}`}
+              href={`/sala?m=${month}&d=${d}${q}`}
               className={`${base} ${cls}${ring}`}
               aria-label={formatDay(d)}
             >
@@ -152,7 +170,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <Legend cls="bg-brand-soft" label="Libre" />
         <Legend cls="bg-stone-200" label="Reservada" />
-        <Legend cls="bg-accent" label="Tuya" />
+        <Legend cls="bg-accent" label={target ? "De la vivienda" : "Tuya"} />
       </div>
 
       <div className="mt-6">
@@ -178,18 +196,23 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
                   </strong>
                 </span>
                 <input type="hidden" name="day" value={sel} />
+                {paraInput}
                 <SubmitButton className="rounded-full px-5">
                   Reservar sala
                 </SubmitButton>
               </form>
-            ) : chosen.user_id === user.id ? (
+            ) : chosen.user_id === who.id ? (
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="flex items-center gap-1.5 font-bold text-[#c2410c]">
-                  <Check className="size-5" /> Reservada por ti
+                  <Check className="size-5" />{" "}
+                  {target
+                    ? `Reservada · ${target.display_name}`
+                    : "Reservada por ti"}
                 </span>
                 {sel > today || user.is_admin ? (
                   <form action={cancelRoomAction}>
                     <input type="hidden" name="id" value={chosen.id} />
+                    {paraInput}
                     <SubmitButton
                       variant="danger"
                       className="rounded-full px-4"
@@ -213,6 +236,7 @@ export default async function Sala({ searchParams }: PageProps<"/sala">) {
                 {user.is_admin && (
                   <form action={cancelRoomAction}>
                     <input type="hidden" name="id" value={chosen.id} />
+                    {paraInput}
                     <SubmitButton
                       variant="danger"
                       className="rounded-full px-4"

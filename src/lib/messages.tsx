@@ -44,6 +44,8 @@ export const OKS: Record<string, string> = {
   salareservada:
     "¡Sala reservada! Se cobrará en el recibo mensual de la comunidad.",
   reservada: "¡Reserva hecha! Se cobrará en el recibo mensual de la comunidad.",
+  reservadapara:
+    "Reserva hecha a nombre de la vivienda: se cargará en su recibo mensual.",
   cancelada: "Reserva cancelada.",
   "1": "Contraseña cambiada.",
   creado: "Vivienda dada de alta.",

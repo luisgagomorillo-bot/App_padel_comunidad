@@ -22,6 +22,7 @@ import {
   MAX_SLOTS_OPTIONS,
   ROOM_DAYS_OPTIONS,
 } from "@/lib/schedule";
+import { actingFor } from "@/lib/acting";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -74,6 +75,10 @@ export async function changePasswordAction(f: FormData) {
 
 export async function bookAction(f: FormData) {
   const user = await requireUser();
+  // La administración puede reservar en nombre de una vivienda: se aplican las mismas normas a esa vivienda.
+  const who = (await actingFor(user, str(f, "para"))) ?? user;
+  const para: Record<string, string> =
+    who.id === user.id ? {} : { para: String(who.id) };
   const day = str(f, "day");
   const start = Number(str(f, "start"));
   const n = Number(str(f, "n"));
@@ -84,25 +89,27 @@ export async function bookAction(f: FormData) {
     !Number.isInteger(n) ||
     n < 1
   )
-    back("/reservar", { e: "invalida" });
+    back("/reservar", { ...para, e: "invalida" });
 
   const s = await getSettings();
   const mins = Array.from({ length: n }, (_, i) => start + i * SLOT);
-  if (n > s.max_slots) back("/reservar", { d: day, e: "yatienes" });
+  if (n > s.max_slots) back("/reservar", { ...para, d: day, e: "yatienes" });
   for (const m of mins) {
     if (m < s.open_hour * 60 || m + SLOT > s.close_hour * 60)
-      back("/reservar", { d: day, e: "horario" });
-    if (isLunch(m, s)) back("/reservar", { d: day, e: "comida" });
-    if (isPast(day, m)) back("/reservar", { d: day, e: "pasada" });
+      back("/reservar", { ...para, d: day, e: "horario" });
+    if (isLunch(m, s)) back("/reservar", { ...para, d: day, e: "comida" });
+    if (isPast(day, m)) back("/reservar", { ...para, d: day, e: "pasada" });
   }
-  if (isTooFar(day, start, s)) back("/reservar", { d: day, e: "antelacion" });
+  if (isTooFar(day, start, s))
+    back("/reservar", { ...para, d: day, e: "antelacion" });
 
   // Cupo diario por vivienda: lo ya reservado ese día + lo nuevo no puede pasar del máximo.
   const [{ used }] = await query<{ used: number }>(
     "select count(*)::int as used from bookings where user_id = $1 and day = $2",
-    [user.id, day],
+    [who.id, day],
   );
-  if (used + n > s.max_slots) back("/reservar", { d: day, e: "yatienes" });
+  if (used + n > s.max_slots)
+    back("/reservar", { ...para, d: day, e: "yatienes" });
 
   try {
     // Todas las franjas en una sola sentencia: o se reservan todas o ninguna (índice único día+franja).
@@ -110,14 +117,19 @@ export async function bookAction(f: FormData) {
       `with g as (select nextval('booking_group_seq')::int as id)
        insert into bookings (user_id, day, hour, start_min, group_id, price_cents)
        select $1, $2, m / 60, m, g.id, $4 from g, unnest($3::int[]) as m`,
-      [user.id, day, mins, s.slot_price_cents],
+      [who.id, day, mins, s.slot_price_cents],
     );
   } catch (e) {
-    if (isUniqueViolation(e)) back("/reservar", { d: day, e: "ocupada" });
+    if (isUniqueViolation(e))
+      back("/reservar", { ...para, d: day, e: "ocupada" });
     throw e;
   }
   revalidatePath("/", "layout");
-  back("/reservar", { d: day, ok: "reservada" });
+  back("/reservar", {
+    ...para,
+    d: day,
+    ok: who.id === user.id ? "reservada" : "reservadapara",
+  });
 }
 
 export async function cancelAction(f: FormData) {
@@ -137,8 +149,9 @@ export async function cancelAction(f: FormData) {
         : from === "reservar"
           ? "/reservar"
           : "/";
+  const para = str(f, "para");
   const keepDay = (p: Record<string, string>) =>
-    to === "/reservar" && day ? { d: day, ...p } : p;
+    to === "/reservar" && day ? { ...(para ? { para } : {}), d: day, ...p } : p;
   if (!b) back(to, keepDay({ e: "noexiste" }));
   if (b.user_id !== user.id && !user.is_admin)
     back(to, keepDay({ e: "noestuya" }));
