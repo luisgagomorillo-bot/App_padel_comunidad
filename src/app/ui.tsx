@@ -10,8 +10,8 @@ const VARIANTS = {
   danger: "bg-white text-red-600 ring-1 ring-red-200 hover:bg-red-50",
 };
 
-/** Estado oculto: el contenido y el indicador de carga se cruzan con escala y desenfoque. */
-const HIDDEN = "scale-75 opacity-0 blur-[3px]";
+/** Mientras se envía, el texto se oculta y aparece el indicador de carga en su sitio. */
+const HIDDEN = "opacity-0";
 
 export function SubmitButton({
   children,

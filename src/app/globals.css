@@ -34,29 +34,6 @@ body {
 
 /* ---------- Movimiento ---------- */
 
-/* Desplegables que se abren en el mismo sitio, con su altura animada (donde el navegador lo permite). */
-:root {
-  interpolate-size: allow-keywords;
-}
-details::details-content {
-  block-size: 0;
-  overflow: clip;
-  transition:
-    block-size 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    content-visibility 0.28s allow-discrete;
-}
-details[open]::details-content {
-  block-size: auto;
-}
-
-/* Foco: al abrir una franja, el resto de la lista se atenúa. */
-.stage > li {
-  transition: opacity 0.2s ease;
-}
-.stage:has(details[open]) > li:not(:has(details[open])) {
-  opacity: 0.35;
-}
-
 /* Confirmación: un pulso breve al hacer una reserva o guardar algo. */
 @keyframes pop {
   0% {
@@ -91,8 +68,7 @@ details[open]::details-content {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after,
-  ::details-content {
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

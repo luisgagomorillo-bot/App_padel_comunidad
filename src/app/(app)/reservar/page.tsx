@@ -175,7 +175,7 @@ export default async function Reservar({
               : `Ya tienes ${dur(used)} este día (el máximo)`}
       </p>
 
-      <ul className="stage space-y-2">
+      <ul className="space-y-2">
         {toRows(slots).map((r) => (
           <SlotRow
             key={"slot" in r ? r.slot.min : r.from}
