@@ -1,8 +1,7 @@
 import "server-only";
 import { query } from "./db";
 import { currentMonth, monthLabel, monthSummary, shiftMonth } from "./billing";
-import { monthLines } from "./ledger";
-import { cobrosCsv, cuentasCsv } from "./csv";
+import { cobrosCsv } from "./csv";
 import { sendMail } from "./mail";
 import { euros, nowMadrid } from "./schedule";
 
@@ -48,101 +47,88 @@ export async function setSetting(key: string, value: string) {
 /** Mes que toca enviar: el anterior al actual. */
 export const reportMonth = () => shiftMonth(currentMonth(), -1);
 
-type Row = {
-  name: string;
-  month: number; // consumo del mes del extracto
-  before: number; // pendiente de meses anteriores
-  total: number; // total a cobrar
-};
-
-/** Extracto de un mes: consumo del mes + lo pendiente de meses anteriores, por vivienda. */
+/** Extracto de un mes: lo que ha consumido cada vivienda (pádel y sala). Los cobros los gestiona la administradora. */
 export async function buildReport(month: string) {
-  const [lines, summary, users] = await Promise.all([
-    monthLines(),
-    monthSummary(month),
-    query<{ id: number; display_name: string }>(
-      "select id, display_name from users where not is_admin order by id",
-    ),
-  ]);
-  const rows: Row[] = [];
-  for (const u of users) {
-    const mine = lines.filter((l) => l.user_id === u.id && l.month <= month);
-    const owe = (l: (typeof mine)[number]) => l.used - l.paid;
-    const thisMonth = mine
-      .filter((l) => l.month === month)
-      .reduce((a, l) => a + owe(l), 0);
-    const before = mine
-      .filter((l) => l.month < month)
-      .reduce((a, l) => a + owe(l), 0);
-    if (thisMonth !== 0 || before !== 0)
-      rows.push({
-        name: u.display_name,
-        month: thisMonth,
-        before,
-        total: thisMonth + before,
-      });
-  }
-  const sum = (k: keyof Omit<Row, "name">) =>
-    rows.reduce((a, r) => a + r[k], 0);
-  const totals = {
-    month: sum("month"),
-    before: sum("before"),
-    total: sum("total"),
-  };
+  const { rows, total } = await monthSummary(month);
   const label = monthLabel(month);
-  const subject = `Mahonia Comunidad · Cobros de reservas de ${label.toLowerCase()}`;
+  const lower = label.toLowerCase();
+  const subject = `Mahonia Comunidad · Reservas de ${lower}`;
+  const hours = (slots: number) => `${String(slots / 2).replace(".", ",")} h`;
 
+  const th = 'style="padding:8px 10px;text-align:right;white-space:nowrap"';
   const td = 'style="padding:6px 10px;border-bottom:1px solid #e7e9ec"';
   const tdr =
     'style="padding:6px 10px;border-bottom:1px solid #e7e9ec;text-align:right;white-space:nowrap"';
+  const line = (cells: string[], bold = false) =>
+    `<tr>${cells
+      .map((c, k) => {
+        const v = bold ? `<strong>${c}</strong>` : c;
+        return `<td ${k ? tdr : td}>${v}</td>`;
+      })
+      .join("")}</tr>`;
   const table = rows.length
-    ? `<table style="border-collapse:collapse;font-size:14px;width:100%;max-width:640px">
+    ? `<table style="border-collapse:collapse;font-size:14px;width:100%;max-width:680px">
 <thead><tr style="background:#02172d;color:#fff;text-align:left">
-<th style="padding:8px 10px">Vivienda</th><th style="padding:8px 10px;text-align:right">${label}</th><th style="padding:8px 10px;text-align:right">Meses anteriores</th><th style="padding:8px 10px;text-align:right">A cobrar</th></tr></thead>
+<th style="padding:8px 10px">Vivienda</th><th ${th}>Pádel</th><th ${th}>Pádel €</th><th ${th}>Sala</th><th ${th}>Sala €</th><th ${th}>Total</th></tr></thead>
 <tbody>${rows
-        .map(
-          (r) =>
-            `<tr><td ${td}>${esc(r.name)}</td><td ${tdr}>${euros(r.month)}</td><td ${tdr}>${r.before ? `<strong style="color:#b42318">${euros(r.before)}</strong>` : "—"}</td><td ${tdr}><strong>${euros(r.total)}</strong></td></tr>`,
+        .map((r) =>
+          line([
+            esc(r.display_name),
+            r.slots ? hours(r.slots) : "—",
+            r.padel_cents ? euros(r.padel_cents) : "—",
+            r.room_days
+              ? `${r.room_days} día${r.room_days > 1 ? "s" : ""}`
+              : "—",
+            r.room_cents ? euros(r.room_cents) : "—",
+            `<strong>${euros(r.cents)}</strong>`,
+          ]),
         )
         .join("")}</tbody>
-<tfoot><tr><td ${td}><strong>TOTAL</strong></td><td ${tdr}><strong>${euros(totals.month)}</strong></td><td ${tdr}><strong>${euros(totals.before)}</strong></td><td ${tdr}><strong>${euros(totals.total)}</strong></td></tr></tfoot>
+<tfoot>${line(
+        [
+          "TOTAL",
+          hours(total.slots),
+          euros(total.padel_cents),
+          `${total.room_days} día${total.room_days === 1 ? "" : "s"}`,
+          euros(total.room_cents),
+          euros(total.cents),
+        ],
+        true,
+      )}</tfoot>
 </table>`
-    : `<p>Este mes no hay nada que cobrar.</p>`;
+    : `<p><strong>Este mes no ha habido reservas.</strong></p>`;
 
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#0c1a2b;line-height:1.5">
 <p>Hola,</p>
-<p>Este es el extracto de las reservas de la comunidad (pista de pádel y sala) de <strong>${label.toLowerCase()}</strong>, para incluir en el recibo de cada vivienda.</p>
-<p>La columna <em>Meses anteriores</em> recoge importes de meses pasados que aún constan como no cobrados. <strong>A cobrar</strong> es el total para el recibo.</p>
+<p>Este es el consumo de las reservas de la comunidad (pista de pádel y sala) de <strong>${lower}</strong>, por vivienda, para incluirlo en el recibo.</p>
 ${table}
-<p style="margin-top:16px">Se adjuntan dos hojas para Excel: el detalle del mes (horas de pádel y días de sala por vivienda) y las cuentas acumuladas de todas las viviendas.</p>
-<p style="color:#5c6878;font-size:12px">Consumo total del mes, incluido lo ya cobrado: pádel ${summary.total.slots / 2} h · ${euros(summary.total.padel_cents)} · sala ${summary.total.room_days} día(s) · ${euros(summary.total.room_cents)}<br>Correo automático de Mahonia Comunidad, enviado el ${nowMadrid().day.split("-").reverse().join("/")}.</p>
+${rows.length ? `<p style="margin-top:16px">Se adjunta la misma tabla en una hoja para Excel.</p>` : ""}
+<p style="color:#5c6878;font-size:12px">Correo automático de Mahonia Comunidad, enviado el ${nowMadrid().day.split("-").reverse().join("/")}.</p>
 </div>`;
 
   const text = [
-    `Extracto de reservas de ${label.toLowerCase()} (pádel y sala), para el recibo de cada vivienda.`,
+    `Consumo de reservas de ${lower} (pádel y sala), por vivienda:`,
     "",
     ...rows.map(
       (r) =>
-        `${r.name}: ${label} ${euros(r.month)} · anteriores ${euros(r.before)} · A COBRAR ${euros(r.total)}`,
+        `${r.display_name}: pádel ${hours(r.slots)} (${euros(r.padel_cents)}) · sala ${r.room_days} día(s) (${euros(r.room_cents)}) · TOTAL ${euros(r.cents)}`,
     ),
     "",
-    `TOTAL A COBRAR: ${euros(totals.total)}`,
+    `TOTAL: ${euros(total.cents)}`,
   ].join("\n");
 
-  const [cobros, cuentas] = await Promise.all([cobrosCsv(month), cuentasCsv()]);
   return {
     subject,
     html,
     text,
-    rows,
-    totals,
-    attachments: [
-      { filename: `cobros-comunidad-${month}.csv`, content: cobros },
-      {
-        filename: `cuentas-comunidad-${nowMadrid().day}.csv`,
-        content: cuentas,
-      },
-    ],
+    attachments: rows.length
+      ? [
+          {
+            filename: `reservas-comunidad-${month}.csv`,
+            content: await cobrosCsv(month),
+          },
+        ]
+      : [],
   };
 }
 

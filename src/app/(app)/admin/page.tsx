@@ -387,8 +387,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           )}
           <p className="mb-3 text-sm text-muted">
             El día 1 de cada mes se envía el extracto del mes anterior: lo que
-            ha consumido cada vivienda, lo pendiente de meses anteriores y el
-            total a cobrar, con los Excel adjuntos.
+            ha consumido cada vivienda (pádel y sala), con el Excel adjunto.
             {mailConfigured() && (
               <>
                 {" "}
