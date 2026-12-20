@@ -7,6 +7,14 @@ import { requireAdmin, hashPassword } from "@/lib/auth";
 import { query, isUniqueViolation } from "@/lib/db";
 import { createInvite, type Invite } from "@/lib/invites";
 import { monthLines } from "@/lib/ledger";
+import { mailConfigured } from "@/lib/mail";
+import {
+  isEmail,
+  parseEmails,
+  reportMonth,
+  sendReport,
+  setSetting,
+} from "@/lib/report";
 
 export type ImportState = {
   created: Invite[];
@@ -172,4 +180,31 @@ export async function unmarkPaidAction(f: FormData) {
   ]);
   revalidatePath("/", "layout");
   redirect(`/admin/cuentas/${id}?ok=despagado`);
+}
+
+/* ---------- Extracto mensual por correo ---------- */
+
+export async function saveReportAction(f: FormData) {
+  await requireAdmin();
+  const to = parseEmails(String(f.get("report_to") ?? ""));
+  const cc = parseEmails(String(f.get("report_cc") ?? ""));
+  if (![...to, ...cc].every(isEmail)) redirect("/admin?e=emails");
+  await setSetting("report_to", to.join(", "));
+  await setSetting("report_cc", cc.join(", "));
+  redirect("/admin?ok=extractoguardado");
+}
+
+/** Envía ya el extracto del mes pasado (aunque se haya enviado antes). */
+export async function sendReportNowAction() {
+  await requireAdmin();
+  if (!mailConfigured()) redirect("/admin?e=nocorreo");
+  let res: Awaited<ReturnType<typeof sendReport>>;
+  try {
+    res = await sendReport(reportMonth(), true);
+  } catch (err) {
+    console.error("extracto", err);
+    redirect("/admin?e=correo");
+  }
+  if (res.status === "sin-destinatario") redirect("/admin?e=sindestino");
+  redirect("/admin?ok=extractoenviado");
 }

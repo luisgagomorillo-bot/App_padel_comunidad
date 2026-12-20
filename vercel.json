@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "extracto-mensual": {
+      "schedule": "0 8 1 * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/extracto",
+      "requestMethod": "POST"
+    }
+  }
+}

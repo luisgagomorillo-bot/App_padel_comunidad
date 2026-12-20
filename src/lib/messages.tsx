@@ -1,6 +1,12 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 // Mensajes que se muestran tras una acción (se pasan por la URL como código, nunca como texto libre).
 export const ERRORS: Record<string, string> = {
+  emails: "Revisa los correos: alguno no es una dirección válida.",
+  nocorreo:
+    "Falta conectar el Gmail de la comunidad (GMAIL_USER y GMAIL_APP_PASSWORD en Vercel).",
+  correo:
+    "No se pudo enviar el correo. Revisa el Gmail de la comunidad y su contraseña de aplicación.",
+  sindestino: "Pon antes el correo de la administradora y guarda.",
   credenciales: "Usuario o contraseña incorrectos.",
   pendiente:
     "Tu registro está pendiente de aprobación por la administración. Te avisarán cuando esté listo.",
@@ -40,6 +46,8 @@ export const ERRORS: Record<string, string> = {
 };
 
 export const OKS: Record<string, string> = {
+  extractoguardado: "Correos del extracto guardados.",
+  extractoenviado: "Extracto enviado a la administradora.",
   pagado: "Mes marcado como pagado.",
   despagado: "Pago deshecho: el mes vuelve a quedar pendiente.",
   salareservada:

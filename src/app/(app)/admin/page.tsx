@@ -33,7 +33,15 @@ import {
   cancelAction,
 } from "../../actions";
 import { cancelRoomAction } from "../../room-actions";
-import { approveAction, rejectAction, bulkDeleteAction } from "./actions";
+import {
+  approveAction,
+  rejectAction,
+  bulkDeleteAction,
+  saveReportAction,
+  sendReportNowAction,
+} from "./actions";
+import { getReportSettings, reportMonth } from "@/lib/report";
+import { mailConfigured, mailFrom } from "@/lib/mail";
 import { BulkBar, RowCheck } from "./bulk";
 import { ImportForm, InviteButton, PendingLinks } from "./links";
 import { Screen } from "../../chrome";
@@ -71,6 +79,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const openHomes =
     ["clave", "borrado", "borradas", "creado"].includes(ok ?? "") ||
     ["corta", "tuyo", "usuario", "existe"].includes(e ?? "");
+  const openReport =
+    ["extractoguardado", "extractoenviado"].includes(ok ?? "") ||
+    ["emails", "nocorreo", "correo", "sindestino"].includes(e ?? "");
+  const report = await getReportSettings();
+  const repMonth = reportMonth();
   const today = nowMadrid().day;
 
   const month = currentMonth();
@@ -354,6 +367,85 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             puede tener una única cuenta.
           </p>
           <ImportForm />
+        </Fold>
+
+        <Fold
+          title="Extracto mensual por correo"
+          hint={
+            report.to.length
+              ? `Se envía solo el día 1 a las 8:00 a ${report.to.join(", ")}`
+              : "Pon el correo de la administradora para activarlo"
+          }
+          open={openReport}
+        >
+          {!mailConfigured() && (
+            <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              Falta conectar el Gmail de la comunidad: añade{" "}
+              <strong>GMAIL_USER</strong> y <strong>GMAIL_APP_PASSWORD</strong>{" "}
+              en las variables de entorno de Vercel.
+            </p>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            El día 1 de cada mes se envía el extracto del mes anterior: lo que
+            ha consumido cada vivienda, lo pendiente de meses anteriores y el
+            total a cobrar, con los Excel adjuntos.
+            {mailConfigured() && (
+              <>
+                {" "}
+                Sale desde <strong className="text-ink">{mailFrom()}</strong>.
+              </>
+            )}
+          </p>
+          <form action={saveReportAction} className="space-y-3">
+            <label className="block text-sm">
+              <span className="font-medium">Correo de la administradora</span>
+              <input
+                name="report_to"
+                type="text"
+                inputMode="email"
+                autoCapitalize="none"
+                defaultValue={report.to.join(", ")}
+                placeholder="administradora@ejemplo.com"
+                className={`${input} mt-1`}
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">Enviar copia a (opcional)</span>
+              <input
+                name="report_cc"
+                type="text"
+                inputMode="email"
+                autoCapitalize="none"
+                defaultValue={report.cc.join(", ")}
+                placeholder="tu@correo.com, presidencia@correo.com"
+                className={`${input} mt-1`}
+              />
+              <span className="mt-1 block text-xs text-muted">
+                Varios correos separados por comas.
+              </span>
+            </label>
+            <SubmitButton className="w-full rounded-full">Guardar</SubmitButton>
+          </form>
+          <div className="mt-4 border-t border-stone-100 pt-4">
+            <p className="mb-2 text-sm text-muted">
+              {report.last
+                ? `Último extracto enviado: ${monthLabel(report.last)}${
+                    report.lastAt
+                      ? ` (el ${new Date(report.lastAt).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })})`
+                      : ""
+                  }.`
+                : "Todavía no se ha enviado ningún extracto."}
+            </p>
+            <form action={sendReportNowAction}>
+              <SubmitButton
+                variant="ghost"
+                className="w-full rounded-full"
+                confirm={`¿Enviar ahora el extracto de ${monthLabel(repMonth).toLowerCase()} a ${report.to.join(", ") || "la administradora"}?`}
+              >
+                Enviar ahora el extracto de {monthLabel(repMonth).toLowerCase()}
+              </SubmitButton>
+            </form>
+          </div>
         </Fold>
 
         <Fold
